@@ -1,0 +1,17 @@
+{
+  "name": "work-tracker",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --local --persist-to .wrangler/state",
+    "deploy": "wrangler deploy",
+    "db:init": "wrangler d1 execute tracker-db --remote --file=./schema.sql",
+    "db:init:local": "wrangler d1 execute tracker-db --local --persist-to .wrangler/state --file=./schema.sql",
+    "vapid": "node scripts/gen-vapid.mjs",
+    "check": "node --check src/worker.js && node --check public/app.js && node --check public/sw.js"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

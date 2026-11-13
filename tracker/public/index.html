@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Work Tracker</title>
+<meta name="theme-color" content="#1f6f6b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tracker">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div id="login" hidden>
+  <form id="loginform" class="card" style="max-width:360px;margin:15vh auto 0">
+    <h1 style="margin-bottom:6px">Work Tracker</h1>
+    <p class="sub" style="margin:0 0 14px">Enter your password to open your tracker.</p>
+    <label class="f">Password<input id="pw" type="password" autocomplete="current-password" required></label>
+    <div class="bar" style="margin:14px 0 0"><button class="btn primary" type="submit">Sign in</button><span id="login-msg" class="sub" role="alert"></span></div>
+  </form>
+</div>
+<div class="wrap" id="app" hidden>
+  <header class="top">
+    <div>
+      <h1>Work Tracker</h1>
+      <div class="sub">East Connect Manager · plan period Sep 1 – Nov 30, 2026 · <span id="countdown"></span></div>
+    </div>
+    <div class="sub"><label for="staff">Direct reports</label> <input id="staff" type="number" min="1" max="30" style="width:64px;display:inline-block;padding:4px 6px"> · <span id="status">Loading…</span> · <button class="x" data-act="logout" style="background:none;border:0;color:var(--muted);text-decoration:underline;font-size:12px;cursor:pointer">Sign out</button></div>
+  </header>
+  <nav class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-tab="today">Today</button>
+    <button role="tab" aria-selected="false" data-tab="check">Checklist</button>
+    <button role="tab" aria-selected="false" data-tab="tasks">Tasks</button>
+    <button role="tab" aria-selected="false" data-tab="mail">Email</button>
+    <button role="tab" aria-selected="false" data-tab="team">Team</button>
+    <button role="tab" aria-selected="false" data-tab="rem">Reminders</button>
+    <button role="tab" aria-selected="false" data-tab="log">Event log</button>
+    <button role="tab" aria-selected="false" data-tab="sum">Summary</button>
+  </nav>
+  <div id="alerts" aria-live="polite"></div>
+  <main id="view"></main>
+</div>
+<script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+APP_PASSWORD=change-me
+SESSION_SECRET=change-me-to-a-long-random-string
+INBOUND_TOKEN=change-me-too
+# Output of: npm run vapid  (the JSON line)
+VAPID_PRIVATE_JWK=

@@ -1,0 +1,25 @@
+name = "work-tracker"
+main = "src/worker.js"
+compatibility_date = "2025-01-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+# Serve the app shell for any non-API path
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "tracker-db"
+# Replace with the id printed by: npx wrangler d1 create tracker-db
+database_id = "00000000-0000-0000-0000-000000000000"
+
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+TIMEZONE = "America/Los_Angeles"
+VAPID_SUBJECT = "mailto:you@example.com"
+# Set VAPID_PUBLIC here after running: npm run vapid
+VAPID_PUBLIC = ""
