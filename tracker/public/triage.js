@@ -112,14 +112,98 @@
     return s.replace(/https?:\/\/\S+/g, ' ').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, 4000);
   }
 
-  function parseEmail(raw) {
-    const { headers, body } = splitMessage(String(raw || '').replace(/^﻿/, ''));
-    const hasHeaders = !!(headers.from || headers.subject || headers.date);
-    if (!hasHeaders) {
-      // Pasted text with no headers: first line is the subject
-      const lines = String(raw || '').trim().split(/\r?\n/);
-      return { from: '', name: '', addr: '', subject: (lines[0] || '').slice(0, 200), date: null, messageId: '', body: cleanBody(lines.slice(1).join('\n') || raw) };
+  // ---------- copied email text (Outlook, Outlook on the web, Gmail, iPhone Mail) ----------
+  // Browsers disagree on Date.parse for loose formats (Safari is strict), so read them by hand.
+  const MONTH_RE = '(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\\.?';
+  function looseDate(s, now) {
+    now = now || new Date();
+    const t = String(s || '').toLowerCase().replace(/\([^)]*\)/g, ' ').replace(/\bat\b/g, ' ').replace(/\s+/g, ' ').trim();
+    if (/\d{1,2} [a-z]{3} \d{4} \d\d:\d\d(:\d\d)? ?([+-]\d{4}|gmt|utc|[a-z]{3})/.test(t) || /^\d{4}-\d\d-\d\dt/.test(t)) {
+      const d = new Date(s.replace(/\([^)]*\)/g, ''));
+      if (!isNaN(d)) return { d, time: true };
     }
+    let y, mo, da, m;
+    if ((m = t.match(/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/))) { y = +m[1]; mo = +m[2] - 1; da = +m[3]; }
+    else if ((m = t.match(/\b(\d{1,2})\/(\d{1,2})\/(\d{2,4})\b/))) { y = +m[3]; if (y < 100) y += 2000; mo = +m[1] - 1; da = +m[2]; }
+    else if ((m = t.match(new RegExp('\\b' + MONTH_RE + '\\s+(\\d{1,2})(?:st|nd|rd|th)?,?(?:\\s+(\\d{4}))?\\b')))) { mo = MONTHS.indexOf(m[1]); da = +m[2]; y = m[3] ? +m[3] : now.getFullYear(); }
+    else if ((m = t.match(new RegExp('\\b(\\d{1,2})\\s+' + MONTH_RE + ',?(?:\\s+(\\d{4}))?\\b')))) { mo = MONTHS.indexOf(m[2]); da = +m[1]; y = m[3] ? +m[3] : now.getFullYear(); }
+    else if (/\byesterday\b/.test(t)) { const d = addD(now, -1); y = d.getFullYear(); mo = d.getMonth(); da = d.getDate(); }
+    else if (/\btoday\b/.test(t) || /^(?:(?:sun|mon|tue|wed|thu|fri|sat)[a-z]*\.?,?\s*)?\d{1,2}:\d{2}/.test(t)) { y = now.getFullYear(); mo = now.getMonth(); da = now.getDate(); }
+    if (y === undefined || mo < 0 || mo > 11 || da < 1 || da > 31) return null;
+    const tm = t.match(/\b(\d{1,2}):(\d{2})(?::\d{2})?\s*(a\.?m\.?|p\.?m\.?)?/);
+    let hh = 0, mm = 0;
+    if (tm) { hh = +tm[1] % (tm[3] ? 12 : 24); mm = +tm[2]; if (tm[3] && tm[3][0] === 'p') hh += 12; }
+    const d = new Date(y, mo, da, hh, mm);
+    return isNaN(d) ? null : { d, time: !!tm };
+  }
+  const HEADER_LABEL = /^(from|sent|date|to|cc|bcc|subject|importance|reply-to|attachments?|sensitivity)\s*:\s*(.*)$/i;
+  const ADDR_LINE = /^(?:"?[^<>@\n]{0,80}"?\s*)?<[^<>\s@]+@[^<>\s]+>\s*$|^[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}$/i;
+  function isRfc822(t) {
+    const head = t.slice(0, (t.match(/\r?\n\r?\n/) || { index: t.length }).index);
+    return /^(received|return-path|message-id|mime-version|content-type|delivered-to|x-[\w-]+)\s*:/im.test(head);
+  }
+  function parsePasted(raw, now) {
+    const lines = String(raw || '').replace(/\r/g, '').replace(/[​‌‍﻿]/g, '').split('\n');
+    let from = '', subject = '', subjectCand = '', date = null, saw = false, start = -1, firstText = -1;
+    const limit = Math.min(lines.length, 40);
+    for (let i = 0; i < limit; i++) {
+      const t = lines[i].trim();
+      if (!t) continue;
+      if (firstText < 0) firstText = i;
+      let m;
+      if ((m = t.match(HEADER_LABEL))) {
+        const k = m[1].toLowerCase(), v = m[2].trim();
+        if (k === 'from' && !from) from = v;
+        else if (k === 'subject' && !subject) subject = v;
+        else if ((k === 'sent' || k === 'date') && !date) { const r = looseDate(v, now); if (r) date = r.d; }
+        saw = true; continue;
+      }
+      if (ADDR_LINE.test(t) && !from) { from = t; saw = true; continue; }
+      if (t.length < 70 && /\d/.test(t)) {
+        const r = looseDate(t, now);
+        const rest = t.toLowerCase().replace(/\([^)]*\)/g, '').replace(/\d+|[:,/.\-]|\b(am|pm|at|today|yesterday|gmt|utc|[a-z]{3,9}day|[a-z]{3}\.?)\b|\s/g, '');
+        if (r && rest.length <= 3 && (r.time || /\d{4}/.test(t))) { if (!date) date = r.d; saw = true; continue; }
+      }
+      if (saw && /^to\b/i.test(t) && t.length < 80) continue; // Gmail "to me", Outlook web "To: …" without colon
+      if (/^[A-Z]{1,3}$/.test(t)) continue; // avatar initials in Outlook on the web
+      if (!saw) {
+        if (!subjectCand) { subjectCand = t; continue; }
+        if (t.split(/\s+/).length <= 3 && t.length < 30) continue; // folder or label noise such as "Inbox"
+        break; // ordinary text before any header: this paste has no header block
+      }
+      start = i; break;
+    }
+    if (!saw) return null;
+    if (start < 0) start = limit;
+    const name = !subject && subjectCand && from && subjectCand === from.replace(/\s*<.*$/, '') ? '' : subjectCand;
+    return { from, subject: subject || name, date, body: lines.slice(start).join('\n') };
+  }
+  // Stable id for a pasted email so pasting it twice does not track it twice.
+  function pasteId(addr, subject, date) {
+    if (!addr || !date) return '';
+    const s = addr + '|' + String(subject || '').toLowerCase() + '|' + Math.floor(date.getTime() / 6e4);
+    let h1 = 0x811c9dc5, h2 = 0x01000193;
+    for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); h1 = Math.imul(h1 ^ c, 16777619); h2 = Math.imul(h2 ^ c, 2246822519); }
+    return 'paste-' + (h1 >>> 0).toString(16) + (h2 >>> 0).toString(16);
+  }
+
+  function parseEmail(raw, now) {
+    const text = String(raw || '').replace(/^﻿/, '');
+    if (!isRfc822(text)) {
+      const p = parsePasted(text, now);
+      if (p) {
+        const a = parseAddr(p.from);
+        const subj = p.subject.replace(/^\s*((re|fwd?|fw)\s*:\s*)+/i, '').trim().slice(0, 200);
+        return {
+          from: a.name ? `${a.name} <${a.addr}>` : a.addr, name: a.name, addr: a.addr,
+          subject: subj, date: p.date, messageId: pasteId(a.addr, subj, p.date), body: cleanBody(p.body), pasted: true,
+        };
+      }
+      // Pasted text with no headers: first line is the subject
+      const lines = text.trim().split(/\r?\n/);
+      return { from: '', name: '', addr: '', subject: (lines[0] || '').slice(0, 200), date: null, messageId: '', body: cleanBody(lines.slice(1).join('\n') || text), pasted: true };
+    }
+    const { headers, body } = splitMessage(text);
     const t = extractText(headers, body);
     const a = parseAddr(headers.from || '');
     const d = headers.date ? new Date(headers.date) : null;
@@ -219,7 +303,7 @@
   function analyze(raw, opts) {
     opts = opts || {};
     const now = opts.now || new Date();
-    const e = parseEmail(raw);
+    const e = parseEmail(raw, now);
     const received = e.date || now;
     const base = new Date(received.getFullYear(), received.getMonth(), received.getDate());
     const c = classify(e.subject, e.body, e.addr, opts.senderCats);
@@ -249,7 +333,7 @@
     return best;
   }
 
-  const api = { CATS, parseEmail, parseAddr, classify, classifyBasic, findDue, findAction, analyze, recurrence, decodeWords, parseDateExpr };
+  const api = { CATS, parseEmail, parsePasted, looseDate, parseAddr, classify, classifyBasic, findDue, findAction, analyze, recurrence, decodeWords, parseDateExpr };
   root.Triage = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

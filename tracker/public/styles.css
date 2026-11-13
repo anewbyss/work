@@ -98,3 +98,7 @@ body.dragging .drop{border-color:var(--accent);background:var(--accent-soft)}
 .bar1 i{display:block;height:12px;border-radius:3px;background:var(--accent);min-width:2px}
 .bar1 span{font-variant-numeric:tabular-nums;color:var(--muted);text-align:right}
 @media (max-width:520px){.bar1{grid-template-columns:1fr 70px 28px}}
+.paste textarea{min-height:120px}
+.drop-more{margin:10px 0}
+.drop-more summary{cursor:pointer;color:var(--muted);font-size:14px;padding:6px 0}
+body.dragging .drop-more{display:block}

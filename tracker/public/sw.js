@@ -1,5 +1,5 @@
 // Service worker: offline app shell + push notifications.
-const CACHE = 'tracker-shell-v2';
+const CACHE = 'tracker-shell-v3';
 const SHELL = ['/', '/styles.css', '/triage.js', '/app.js', '/icon.svg'];
 
 self.addEventListener('install', (e) => {

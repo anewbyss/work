@@ -47,7 +47,7 @@ tracker/
     sw.js              Service worker: offline shell cache + push handler
     styles.css         All styles, CSS variables, light/dark
     manifest.webmanifest, icon.svg, icon-*.png   PWA assets
-  test/triage.test.mjs 8 unit tests with synthetic emails
+  test/triage.test.mjs 12 unit tests with synthetic emails, incl. copied Outlook/Gmail formats
   scripts/gen-vapid.mjs  Generates the web-push key pair
   docs/gmail-forwarder.gs  Optional Apps Script that posts metadata to /api/inbound
 ```
@@ -129,7 +129,9 @@ renderTasks`, `mail renderMail`, `map renderMap`, `team renderTeam`, `rem render
 dismissed, a 15:30 unrecorded nudge, overdue tasks). `S.fired[date|id]` stores dismiss/snooze.
 These banners duplicate what the server pushes; they are the fallback while the app is open.
 
-**Email flow.** `handleFiles` / paste → `addPending` (calls `Triage.analyze`) → `PENDING[]` →
+**Email flow.** Paste is the main path: a `paste` listener on `document` (ignored inside other
+fields) and the Email tab's box both call `readPasted`, which clears the box. `.eml` drop is secondary.
+`handleFiles` / `readPasted` → `addPending` (calls `Triage.analyze`) → `PENDING[]` →
 `renderPending` cards → `savePending`: POST `/emails` (metadata), optionally push a task into
 `S.tasks` (only if the email was newly stored), remember `S.senderCats[addr]=category`.
 `loadMail` caches `MAIL` for 20 s; rows without a stored category are classified by subject with
@@ -149,8 +151,14 @@ These banners duplicate what the server pushes; they are the fallback while the 
 Exposes `window.Triage` (and `globalThis.Triage` in tests): `CATS`, `parseEmail`, `classify`,
 `classifyBasic`, `findDue`, `findAction`, `analyze`, `recurrence`, `parseAddr`, `decodeWords`.
 - `parseEmail`: header unfolding, RFC 2047 encoded words, multipart recursion, base64/quoted-printable
-  with charset, HTML-to-text fallback, quoted-reply and signature stripping, 4000-char cap. Text with
-  no headers is treated as pasted text (first line = subject).
+  with charset, HTML-to-text fallback, quoted-reply and signature stripping, 4000-char cap.
+  Only text with RFC 822 markers (Received, Message-ID, MIME-Version, Content-Type, ...) takes that path.
+  Everything else goes to `parsePasted`, which reads copied header blocks from Outlook desktop
+  (From/Sent/To/Subject), Outlook on the web (subject line, initials, `Name <addr>`, `Wed 11/11/2026 10:05 AM`)
+  and Gmail (`9:41 AM (2 hours ago)`, `to me`). Dates go through `looseDate`, not `Date.parse`,
+  because Safari rejects loose formats. Pasted emails get a stable `paste-<hash>` message id from
+  sender + subject + minute, so pasting the same email twice is deduped by the server.
+  If no header block is found, the first line is the subject.
 - `classify`: per category regex hit counts, subject ×3, body ×1 (capped). Learned sender overrides.
   Confidence thresholds: ≥6 high, ≥3 medium, else low.
 - `findDue`: only dates that follow a cue word ("by", "due", "no later than", ...) are accepted,
@@ -168,7 +176,8 @@ that). `notificationclick` focuses the app and navigates to `/#<tab>`.
 ## Known limits and ideas for next work
 
 Verified locally: API, auth, state sync, scheduler dedupe, VAPID signature, `.eml` drop flow, Admin map,
-no console errors. **Not verified:** real iOS push, real Cloudflare deploy, real Outlook drags.
+no console errors. **Not verified:** real iOS push, real Cloudflare deploy, real Outlook drags, paste from real Outlook/Gmail
+(formats were modeled by hand; tune `parsePasted` with real copies if the sender or date is missed).
 
 Reasonable next tasks, smallest first:
 1. Add an automated test for `worker.js` routes using `wrangler`'s `unstable_dev` or Miniflare.

@@ -96,3 +96,73 @@ test('recurring subjects detected', () => {
   assert.equal(r.per, 'month');
   assert.equal(r.n, 5);
 });
+
+// ---------- copied email text ----------
+test('Outlook desktop copy: From/Sent/To/Subject block', () => {
+  const raw = `From: Pat Example <pat@agency.example>
+Sent: Wednesday, November 11, 2026 3:12 PM
+To: Manager <me@org.example>
+Cc: Team <team@org.example>
+Subject: RE: Timesheet approvals
+
+Please approve all timesheets by Friday so payroll can run.
+
+From: Someone Else <else@org.example>
+Sent: Tuesday, November 10, 2026 9:00 AM
+Subject: Timesheet approvals
+
+Old thread text about the van budget invoice contract.
+`;
+  const r = T.analyze(raw, { now: NOW });
+  assert.equal(r.addr, 'pat@agency.example');
+  assert.equal(r.subject, 'Timesheet approvals');
+  assert.equal(new Date(r.date).getDate(), 11);
+  assert.equal(new Date(r.date).getHours(), 15);
+  assert.equal(r.cat, 'timesheet');
+  assert.equal(r.due, '2026-11-13');
+  assert.match(r.messageId, /^paste-/);
+});
+
+test('Outlook on the web copy: subject line, avatar, sender, date', () => {
+  const raw = `Monthly outcomes report
+
+PE
+Pat Example <pat@funder.example>
+​
+To: Manager
+Wed 11/11/2026 10:05 AM
+Hi, the quarterly outcomes report is due 11/20. Can you send the numbers?`;
+  const r = T.analyze(raw, { now: NOW });
+  assert.equal(r.subject, 'Monthly outcomes report');
+  assert.equal(r.addr, 'pat@funder.example');
+  assert.equal(r.name, 'Pat Example');
+  assert.equal(new Date(r.date).getHours(), 10);
+  assert.equal(r.cat, 'report');
+  assert.equal(r.due, '2026-11-20');
+});
+
+test('Gmail copy: label noise, relative time, "to me"', () => {
+  const raw = `Van maintenance this week
+Inbox
+
+Fleet Desk <fleet@org.example>
+9:41 AM (2 hours ago)
+to me
+
+The van is due for repair. Please book it by Monday.`;
+  const r = T.analyze(raw, { now: NOW });
+  assert.equal(r.subject, 'Van maintenance this week');
+  assert.equal(r.addr, 'fleet@org.example');
+  assert.equal(new Date(r.date).getDate(), 12);
+  assert.equal(r.cat, 'facility');
+  assert.equal(r.due, '2026-11-16');
+});
+
+test('same paste twice gives the same id; plain prose is not mistaken for headers', () => {
+  const raw = `From: a@x.example\nSent: 11/11/2026 8:00 AM\nSubject: Hi\n\nBody`;
+  assert.equal(T.analyze(raw, { now: NOW }).messageId, T.analyze(raw, { now: NOW }).messageId);
+  const prose = T.analyze(`Can you cover the shift on Friday?\nWe are short staffed and need coverage by Thursday.`, { now: NOW });
+  assert.equal(prose.subject, 'Can you cover the shift on Friday?');
+  assert.equal(prose.addr, '');
+  assert.equal(prose.cat, 'schedule');
+});

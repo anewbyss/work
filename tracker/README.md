@@ -68,7 +68,11 @@ Worker's cron trigger is listed under the Worker's Settings in the Cloudflare da
 
 ## Getting emails in
 
-**Drag and drop (recommended).** On the Email tab, or anywhere in the app on a computer, drop
+**Paste (recommended).** Open the email, select all, copy, and paste it anywhere in the app or
+into the box on the Email tab. Copy the header lines (From, Sent, Subject) too so the sender and time
+are kept. On iPhone, use **Paste from clipboard**. Pasting the same email twice does not track it twice.
+
+**Drag and drop.** On the Email tab, or anywhere in the app on a computer, drop
 `.eml` files. In Outlook on the web or the new Outlook, drag a message to the desktop to get an
 `.eml`. For classic Outlook `.msg` files, use Save As > `.eml` or paste the text. The app then:
 

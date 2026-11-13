@@ -426,9 +426,21 @@ async function handleFiles(files){
   tab='mail';render();
 }
 function renderDrop(){
-  return `<div class="drop" id="dropzone"><div><b>Drop emails here</b> as .eml files to sort them and find deadlines.</div><div class="sub" style="margin:6px 0 10px">Read in this browser only. The message text is not uploaded or saved.</div><label class="btn">Choose files<input id="pick" type="file" multiple accept=".eml,.txt,message/rfc822" hidden></label>${dropMsg?`<div class="meta" style="margin-top:8px" role="status">${esc(dropMsg)}</div>`:''}</div>
-  <details class="card" style="margin-top:10px"><summary>Or paste an email</summary><label class="f" style="margin-top:8px">Include the From, Subject and Date lines if you have them<textarea id="paste-raw"></textarea></label><div class="bar" style="margin:10px 0 0"><button class="btn" data-act="pasteadd">Read pasted email</button></div></details>
-  ${renderPending()}`;
+  const canRead=!!(navigator.clipboard&&navigator.clipboard.readText);
+  return `<div class="card paste"><h2 style="margin-bottom:4px">Paste an email</h2><div class="sub" style="margin-bottom:10px">Open the email, select all and copy, then paste here. Copy the header lines too (From, Sent, Subject) so the sender and time are kept. You can also paste anywhere on this page.</div>
+  <textarea id="paste-raw" aria-label="Pasted email" placeholder="Paste the email here"></textarea>
+  <div class="bar" style="margin:10px 0 0">${canRead?'<button class="btn primary" data-act="pasteclip">Paste from clipboard</button>':''}<button class="btn" data-act="pasteadd">Read text</button><span class="sub">Read in this browser only. The message text is cleared and never uploaded or saved.</span></div>
+  ${dropMsg?`<div class="meta" style="margin-top:8px" role="status">${esc(dropMsg)}</div>`:''}</div>
+  ${renderPending()}
+  <details class="drop-more"><summary>Have .eml files instead?</summary><div class="drop" id="dropzone"><div><b>Drop .eml files here</b></div><label class="btn" style="margin-top:8px">Choose files<input id="pick" type="file" multiple accept=".eml,.txt,message/rfc822" hidden></label></div></details>`;
+}
+function readPasted(text,label){
+  if(!text||!text.trim()){dropMsg='Nothing to read. Copy the email first.';render();return}
+  if(text.length>2e5)text=text.slice(0,2e5);
+  addPending(text,label||'Pasted email');
+  const p=PENDING[PENDING.length-1];
+  dropMsg='Read 1 email'+(p.from?' from '+(p.name||p.addr):'')+'. The text was not saved.'+(p.from?'':' No sender found; add it below or copy the header lines too.');
+  tab='mail';render();
 }
 function renderPending(){
   if(!PENDING.length)return '';
@@ -536,7 +548,8 @@ async function onClick(e){
   else if(act==='pdrop'){PENDING=PENDING.filter(x=>x.pid!==b.dataset.pid);render()}
   else if(act==='pclear'){PENDING=[];render()}
   else if(act==='psave'){await savePending()}
-  else if(act==='pasteadd'){const t=document.getElementById('paste-raw').value;if(t.trim()){addPending(t,'Pasted text');render()}}
+  else if(act==='pasteadd'){const el=document.getElementById('paste-raw');const t=el.value;el.value='';readPasted(t)}
+  else if(act==='pasteclip'){try{readPasted(await navigator.clipboard.readText())}catch(err){dropMsg='The browser blocked clipboard access. Paste into the box instead.';render()}}
   else if(act==='addcustom'){const c=CAT(b.dataset.cat),per=b.dataset.per==='week'?'week':'month';if(!S.custom.find(x=>x.id==='c_'+c.id)){S.custom.push({id:'c_'+c.id,area:c.area,per,src:'email',label:c.label+' handled on time',kind:'min',target:1,hint:'Added from your email patterns.'});save()}render()}
   else if(act==='rmcustom'){S.custom=S.custom.filter(x=>x.id!=='c_'+b.dataset.cat);save();render()}
   else if(act==='logout'){await fetch('/api/logout',{method:'POST'});location.reload()}
@@ -589,6 +602,17 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch
 ['dragenter','dragover'].forEach(ev=>document.addEventListener(ev,e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files')){e.preventDefault();document.body.classList.add('dragging')}}));
 document.addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('dragging')});
 document.addEventListener('drop',e=>{document.body.classList.remove('dragging');if(e.dataTransfer&&e.dataTransfer.files.length){e.preventDefault();if(!document.getElementById('app').hidden)handleFiles(e.dataTransfer.files)}});
+// Paste an email anywhere in the app (outside other fields) or into the paste box.
+document.addEventListener('paste',e=>{
+  if(document.getElementById('app').hidden)return;
+  const t=e.target,inBox=t&&t.id==='paste-raw';
+  if(!inBox&&t&&t.closest&&t.closest('input,textarea,select,[contenteditable]'))return;
+  const text=e.clipboardData&&e.clipboardData.getData('text/plain');
+  if(!text)return;
+  e.preventDefault();
+  if(!inBox&&text.trim().length<40&&!/\n/.test(text.trim()))return;
+  readPasted(text);
+});
 boot();
 setInterval(renderAlerts,30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderAlerts()});
