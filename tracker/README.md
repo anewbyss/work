@@ -11,8 +11,12 @@ and static files. No server to keep alive.
 ## What is stored
 
 - Your checklist counts, tasks, team names, log entries and reminders, as one JSON document.
-- Email **metadata only**: sender, subject, received time, replied time. Message bodies are never
-  stored, and the intake code ignores body fields on purpose.
+- Email **metadata and labels only**: sender, subject, received time, replied time, the category
+  you confirmed, and a due date. Message bodies are never uploaded or stored. When you drop a
+  `.eml` file, it is read and analyzed in your browser, and only the fields you review and save
+  are sent to the server. The server-side intake code ignores body fields on purpose.
+- Tasks you create from an email contain the sentence you chose to keep, which you can edit
+  before saving. Check that it does not include youth names or case details.
 - Push subscriptions (one per device).
 
 ## Setup (about 15 minutes)
@@ -64,7 +68,26 @@ Worker's cron trigger is listed under the Worker's Settings in the Cloudflare da
 
 ## Getting emails in
 
-Pick one. All of them store metadata only.
+**Drag and drop (recommended).** On the Email tab, or anywhere in the app on a computer, drop
+`.eml` files. In Outlook on the web or the new Outlook, drag a message to the desktop to get an
+`.eml`. For classic Outlook `.msg` files, use Save As > `.eml` or paste the text. The app then:
+
+1. guesses a category (timesheets, reports, budget, scheduling, staff, training, facility, events,
+   schools, partner coordination, general admin) from the subject and message,
+2. finds a deadline, but only when a date follows a cue such as "by", "due" or "no later than",
+3. pulls out the sentence that asks you to do something, as a suggested task,
+4. maps the category to the matching checklist item and shows it all for you to correct.
+
+Saving remembers each sender's category, so repeat senders sort themselves. The **Admin map**
+tab then shows volume by category, upcoming deadlines, which checklist item each kind of work
+lands on, and repeating patterns (for example a monthly report email), with a button to add a
+repeating item to your checklist.
+
+The classifier is keyword-based, so expect to correct some guesses. Tests are in
+`test/triage.test.mjs` (`npm test`).
+
+**Automatic options.** These store metadata only and cannot find deadlines, because they never see
+the message text.
 
 - **Gmail script, no domain needed.** Forward or filter the emails you want counted into a
   Gmail account, label them `to-track`, and run `docs/gmail-forwarder.gs` as a time-driven
@@ -76,6 +99,8 @@ Pick one. All of them store metadata only.
   Postmark-style fields (`From`, `FromName`, `Subject`, `Date`, `MessageID`). Mailgun- and
   SendGrid-style names are also accepted.
 - **By hand.** The Email tab has an "Add one by hand" form.
+
+Emails that arrive automatically are sorted by subject and sender only.
 
 Marking an email replied is manual. Reply time is measured from the received time to the
 moment you press **Mark replied**.

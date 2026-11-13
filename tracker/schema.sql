@@ -32,6 +32,9 @@ CREATE TABLE IF NOT EXISTS emails (
   received_at INTEGER NOT NULL,
   replied_at INTEGER,
   note TEXT NOT NULL DEFAULT '',
+  category TEXT NOT NULL DEFAULT '',
+  item TEXT NOT NULL DEFAULT '',
+  due TEXT NOT NULL DEFAULT '',
   created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_emails_open ON emails (replied_at, received_at);

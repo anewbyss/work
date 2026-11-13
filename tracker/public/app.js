@@ -1,7 +1,7 @@
 (function(){
 const STORE_KEY='planTrackerV1';
 const AREAS={comm:'Prompt communication and coordination',admin:'Organization, admin and project follow-through',staff:'Staff accountability and development',jd:'Role routines from the job description'};
-const SRC={plan:'Coaching plan',pip:'Carried over from PIP',jd:'Job description'};
+const SRC={plan:'Coaching plan',pip:'Carried over from PIP',jd:'Job description',email:'From your email patterns'};
 // kind: min = reach target or more; zero = must be 0 (needs confirming). per: day | week | month
 const ITEMS=[
  {id:'inbox',per:'day',area:'comm',src:'plan',label:'Inbox checks: start, middle and end of day',kind:'min',target:3,hint:'Plan: reply within 1–2 business days.'},
@@ -44,8 +44,8 @@ function defaultReminders(){return[
  {id:'r3',label:'End of day: last inbox check, then record today on the checklist',time:'16:30',days:[1,2,3,4,5],on:true},
  {id:'r4',label:'Monday plan: 1:1s, deliverables and backup coverage for the week',time:'08:30',days:[1],on:true},
  {id:'r5',label:'Approve timesheets and Concur, and share any staff concerns with Kat or HR',time:'14:00',days:[5],on:true}]}
-function blank(){return{v:2,updatedAt:0,settings:{staff:4,start:'2026-09-01',end:'2026-11-30',tz:Intl.DateTimeFormat().resolvedOptions().timeZone},counts:{},log:[],team:[],oneones:{},tasks:[],reminders:defaultReminders(),fired:{}}}
-function norm(o){const b=blank();if(!o||typeof o!=='object')return b;return{v:2,updatedAt:o.updatedAt||0,settings:Object.assign(b.settings,o.settings||{}),counts:o.counts||{},log:Array.isArray(o.log)?o.log:[],team:Array.isArray(o.team)?o.team:[],oneones:o.oneones||{},tasks:Array.isArray(o.tasks)?o.tasks:[],reminders:Array.isArray(o.reminders)?o.reminders:b.reminders,fired:o.fired||{}}}
+function blank(){return{v:2,updatedAt:0,settings:{staff:4,start:'2026-09-01',end:'2026-11-30',tz:Intl.DateTimeFormat().resolvedOptions().timeZone},counts:{},log:[],team:[],oneones:{},tasks:[],reminders:defaultReminders(),fired:{},senderCats:{},custom:[]}}
+function norm(o){const b=blank();if(!o||typeof o!=='object')return b;return{v:2,updatedAt:o.updatedAt||0,settings:Object.assign(b.settings,o.settings||{}),counts:o.counts||{},log:Array.isArray(o.log)?o.log:[],team:Array.isArray(o.team)?o.team:[],oneones:o.oneones||{},tasks:Array.isArray(o.tasks)?o.tasks:[],reminders:Array.isArray(o.reminders)?o.reminders:b.reminders,fired:o.fired||{},senderCats:o.senderCats||{},custom:Array.isArray(o.custom)?o.custom:[]}}
 let S=blank();
 try{const raw=localStorage.getItem(STORE_KEY);if(raw)S=norm(JSON.parse(raw))}catch(e){}
 
@@ -376,7 +376,7 @@ let MAIL=[],mailAt=0;
 async function loadMail(force){
   mailAt=Date.now();
   try{const r=await api('/emails');const d=await r.json();MAIL=d.emails||[]}catch(e){}
-  if(tab==='mail')render();
+  if(tab==='mail'||tab==='map')render();
 }
 function bizSince(ms){
   const a=new Date(ms);a.setHours(12,0,0,0);const b=new Date();b.setHours(12,0,0,0);
@@ -395,10 +395,10 @@ function renderMail(){
   const row=m=>{
     const bd=bizSince(m.received_at),isLate=!m.replied_at&&bd>2;
     const chip=m.replied_at?`<span class="chip good">Replied in ${fmtHours((m.replied_at-m.received_at)/36e5)}</span>`:isLate?`<span class="chip bad">Overdue, ${bd} business days</span>`:`<span class="chip ${bd>=1?'warn':'plain'}">${bd===0?'Today':bd+' business day'+(bd===1?'':'s')}</span>`;
-    return `<div class="entry"><div><b style="font-weight:500">${who(m)}</b><div class="meta">${esc(m.subject||'(no subject)')} · received ${new Date(m.received_at).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</div></div><div class="ctl">${chip}${m.replied_at?`<button class="x" data-act="mailreopen" data-id="${m.id}">Reopen</button>`:`<button class="btn" data-act="mailreplied" data-id="${m.id}">Mark replied</button>`}<button class="x" data-act="maildel" data-id="${m.id}">Delete</button></div></div>`};
+    return `<div class="entry"><div><b style="font-weight:500">${who(m)}</b><div class="meta">${esc(m.subject||'(no subject)')} · ${esc(CAT(mailCat(m)).label)}${m.due?' · due '+nice(m.due):''} · received ${new Date(m.received_at).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</div></div><div class="ctl">${chip}${m.replied_at?`<button class="x" data-act="mailreopen" data-id="${m.id}">Reopen</button>`:`<button class="btn" data-act="mailreplied" data-id="${m.id}">Mark replied</button>`}<button class="x" data-act="maildel" data-id="${m.id}">Delete</button></div></div>`};
   const slow={};recent.forEach(m=>{const k=m.from_addr;(slow[k]=slow[k]||{n:0,h:0,name:m.from_name||m.from_addr});slow[k].n++;slow[k].h+=(m.replied_at-m.received_at)/36e5});
   const slowest=Object.values(slow).filter(x=>x.n>=2).sort((a,b)=>b.h/b.n-a.h/a.n).slice(0,3);
-  return `<div class="card"><h2>Email response</h2><div class="sub">Plan target: reply within 1–2 business days. Only sender, subject and time are stored, never the message text.</div>
+  return renderDrop()+`<div class="card"><h2>Email response</h2><div class="sub">Plan target: reply within 1–2 business days. Only sender, subject and time are stored, never the message text.</div>
     <div class="tiles"><div class="tile"><b>${open.length}</b><span>Waiting for a reply</span></div><div class="tile"><b>${late.length}</b><span>Past 2 business days</span></div><div class="tile"><b>${avg===null?'–':fmtHours(avg)}</b><span>Average reply time, last 30 days</span></div><div class="tile"><b>${recent.length}</b><span>Replied, last 30 days</span></div></div></div>
   <div class="card"><h2 style="margin-bottom:6px">Reply order</h2><div class="sub" style="margin-bottom:6px">Oldest first, so the most overdue gets answered before newer messages.</div>${queue.length?queue.slice(0,8).map(row).join(''):'<div class="empty">Nothing waiting. Forward an email to your tracker address and it appears here.</div>'}</div>
   ${slowest.length?`<div class="card"><h2 style="margin-bottom:6px">Where replies run slow</h2>${slowest.map(x=>`<div class="entry"><div>${esc(x.name)}</div><div class="ctl"><span class="chip warn">${fmtHours(x.h/x.n)} on average</span><span class="sub">${x.n} replies</span></div></div>`).join('')}</div>`:''}
@@ -406,13 +406,97 @@ function renderMail(){
   <div class="card"><h2 style="margin-bottom:6px">All tracked emails (${MAIL.length})</h2>${MAIL.length?MAIL.slice(0,40).map(row).join(''):'<div class="empty">No emails yet.</div>'}</div>`;
 }
 
+// ---------- drop, triage and admin map ----------
+let PENDING=[],dropMsg='';
+const CAT=id=>Triage.CATS.find(c=>c.id===id)||Triage.CATS[Triage.CATS.length-1];
+const mailCat=m=>m.category||Triage.classifyBasic(m.subject,m.from_addr,S.senderCats).cat;
+function addPending(raw,label){
+  const r=Triage.analyze(raw,{senderCats:S.senderCats,now:new Date()});
+  PENDING.push(Object.assign({pid:uid(),file:label,track:true,mk:(r.isRequest||!!r.due)&&r.cat!=='other',taskText:r.action},r));
+}
+async function handleFiles(files){
+  dropMsg='';
+  for(const f of [...files]){
+    const nm=f.name||'email';
+    if(/\.msg$/i.test(nm)){dropMsg+=nm+': Outlook .msg files cannot be read here. In Outlook use Save As and choose .eml, or paste the text. ';continue}
+    if(f.size>6e6){dropMsg+=nm+' is too large. ';continue}
+    try{addPending(await f.text(),nm)}catch(e){dropMsg+=nm+' could not be read. '}
+  }
+  if(!PENDING.length&&!dropMsg)dropMsg='No emails found.';
+  tab='mail';render();
+}
+function renderDrop(){
+  return `<div class="drop" id="dropzone"><div><b>Drop emails here</b> as .eml files to sort them and find deadlines.</div><div class="sub" style="margin:6px 0 10px">Read in this browser only. The message text is not uploaded or saved.</div><label class="btn">Choose files<input id="pick" type="file" multiple accept=".eml,.txt,message/rfc822" hidden></label>${dropMsg?`<div class="meta" style="margin-top:8px" role="status">${esc(dropMsg)}</div>`:''}</div>
+  <details class="card" style="margin-top:10px"><summary>Or paste an email</summary><label class="f" style="margin-top:8px">Include the From, Subject and Date lines if you have them<textarea id="paste-raw"></textarea></label><div class="bar" style="margin:10px 0 0"><button class="btn" data-act="pasteadd">Read pasted email</button></div></details>
+  ${renderPending()}`;
+}
+function renderPending(){
+  if(!PENDING.length)return '';
+  const opts=sel=>Triage.CATS.map(c=>`<option value="${c.id}" ${c.id===sel?'selected':''}>${esc(c.label)}</option>`).join('');
+  const cards=PENDING.map(p=>{
+    const c=CAT(p.cat),it=ITEMS.find(i=>i.id===c.item);
+    return `<div class="pcard"><div class="meta" style="margin:0 0 8px">${esc(p.file)} · received ${p.date?esc(new Date(p.date).toLocaleDateString()):'date unknown'} · <span class="chip ${p.confidence==='high'||p.confidence==='learned'?'good':p.confidence==='medium'?'warn':'plain'}">${p.confidence==='learned'?'Known sender':p.confidence+' confidence'}</span>${p.duePhrase?` · found "${esc(p.duePhrase)}"`:''}</div>
+    <div class="grid2"><label class="f">From<input data-pid="${p.pid}" data-pf="from" type="text" value="${esc(p.from)}"></label><label class="f">Subject<input data-pid="${p.pid}" data-pf="subject" type="text" value="${esc(p.subject)}"></label>
+    <label class="f">Category<select data-pid="${p.pid}" data-pf="cat">${opts(p.cat)}</select></label><label class="f">Due date<input data-pid="${p.pid}" data-pf="due" type="date" value="${esc(p.due)}"></label></div>
+    <label class="f" style="margin-top:8px">Task to create<input data-pid="${p.pid}" data-pf="taskText" type="text" value="${esc(p.taskText)}"></label>
+    <div class="meta" style="margin:6px 0">Maps to: ${it?esc(it.label)+' ('+it.per+')':'no checklist item yet'} · ${esc(AREAS[c.area]||'')}</div>
+    <div class="bar" style="margin:0"><label class="c"><input type="checkbox" data-pid="${p.pid}" data-pf="track" ${p.track?'checked':''}>Track for reply time</label><label class="c"><input type="checkbox" data-pid="${p.pid}" data-pf="mk" ${p.mk?'checked':''}>Create a task</label><button class="x" data-act="pdrop" data-pid="${p.pid}">Remove</button></div></div>`}).join('');
+  return `<div class="card" style="margin-top:10px"><h2 style="margin-bottom:4px">Review ${PENDING.length} email${PENDING.length===1?'':'s'}</h2><div class="sub" style="margin-bottom:10px">Check the guesses, fix anything wrong, then save. Saving teaches the app which category each sender usually falls in.</div>${cards}<div class="bar" style="margin:0"><button class="btn primary" data-act="psave">Save selected</button><button class="btn" data-act="pclear">Discard all</button></div></div>`;
+}
+async function savePending(){
+  let stored=0,dups=0,tasks=0;
+  for(const p of PENDING){
+    const a=Triage.parseAddr(p.from||'');
+    let isNew=true;
+    if(p.track){
+      try{const r=await api('/emails',{method:'POST',body:{from:p.from||'unknown',subject:p.subject,date:p.date,messageId:p.messageId,category:p.cat,item:CAT(p.cat).item,due:p.due}});const d=await r.json();isNew=!!d.stored;d.stored?stored++:dups++}catch(e){if(e.message==='auth')return}
+    }
+    if(p.mk&&p.taskText&&isNew){S.tasks.push({id:uid(),text:p.taskText,due:p.due||'',who:'',area:CAT(p.cat).area||'admin',pri:'normal',cat:p.cat,fromEmail:true,done:false,created:new Date().toISOString()});tasks++}
+    if(a.addr&&p.cat&&a.addr.includes('@'))S.senderCats[a.addr]=p.cat;
+  }
+  PENDING=[];save();
+  dropMsg='Saved '+stored+' email'+(stored===1?'':'s')+(dups?', '+dups+' already tracked':'')+(tasks?', '+tasks+' task'+(tasks===1?'':'s')+' created':'')+'.';
+  await loadMail(true);
+}
+function renderMap(){
+  const ds=fmt(today),d30=Date.now()-30*864e5;
+  const rows=Triage.CATS.filter(c=>c.id!=='other').map(c=>{
+    const ms=MAIL.filter(m=>mailCat(m)===c.id),openT=S.tasks.filter(t=>!t.done&&t.cat===c.id);
+    const dues=ms.filter(m=>!m.replied_at&&m.due&&m.due>=ds).map(m=>m.due).concat(openT.filter(t=>t.due&&t.due>=ds).map(t=>t.due)).sort();
+    return{c,total:ms.length,recent:ms.filter(m=>m.received_at>=d30).length,open:ms.filter(m=>!m.replied_at).length,tasks:openT.length,next:dues[0]||'',rec:Triage.recurrence(ms)};
+  });
+  const active=rows.filter(r=>r.total||r.tasks);
+  if(!active.length)return `<div class="card"><h2 style="margin-bottom:6px">Admin map</h2><div class="empty">Nothing mapped yet. Drop emails on the Email tab. Each one is sorted into a category, matched to your checklist, and its deadlines and repeat patterns show up here.</div></div>`;
+  const maxR=Math.max(1,...rows.map(r=>r.recent));
+  const bars=rows.filter(r=>r.recent).sort((a,b)=>b.recent-a.recent).map(r=>`<div class="bar1"><div>${esc(r.c.label)}</div><div><i style="width:${Math.round(100*r.recent/maxR)}%"></i></div><span>${r.recent}</span></div>`).join('');
+  const up=[];
+  MAIL.filter(m=>!m.replied_at&&m.due&&m.due>=ds&&!S.tasks.some(t=>!t.done&&t.fromEmail&&t.cat===mailCat(m)&&t.due===m.due)).forEach(m=>up.push({d:m.due,t:m.subject||m.from_addr,k:'Email',c:mailCat(m)}));
+  S.tasks.filter(t=>!t.done&&t.due&&t.due>=ds).forEach(t=>up.push({d:t.due,t:t.text,k:'Task',c:t.cat||''}));
+  up.sort((a,b)=>a.d.localeCompare(b.d));
+  const overdue=MAIL.filter(m=>!m.replied_at&&m.due&&m.due<ds).length+S.tasks.filter(t=>!t.done&&t.due&&t.due<ds).length;
+  const table=active.map(r=>{
+    const it=ITEMS.find(i=>i.id===r.c.item),cu=ITEMS.find(i=>i.id==='c_'+r.c.id);
+    const mapped=it?`${esc(it.label)} <span class="meta">(${it.per})</span>`:cu?`${esc(cu.label)} <span class="meta">(${cu.per}, added)</span>`:'<span class="meta">Not on your checklist</span>';
+    let act='';
+    if(cu)act=`<button class="x" data-act="rmcustom" data-cat="${r.c.id}">Remove</button>`;
+    else if(!it&&(r.rec||r.total>=3))act=`<button class="btn" data-act="addcustom" data-cat="${r.c.id}" data-per="${r.rec?r.rec.per:'month'}">Add ${r.rec?r.rec.per+'ly':'monthly'} item</button>`;
+    return `<tr><td>${esc(r.c.label)}<div class="meta">${esc(AREAS[r.c.area]||'')}</div></td><td>${mapped}</td><td class="n">${r.recent}</td><td class="n">${r.open}</td><td>${r.next?nice(r.next):'–'}</td><td>${r.rec?`<span class="chip">About every ${r.rec.days} days</span>`:''} ${act}</td></tr>`}).join('');
+  return `<div class="card"><h2>Admin map</h2><div class="sub">Built from the emails you tracked and the tasks you made from them. Categories come from the subject and message, and you can correct them when you drop an email.</div>
+    <div class="tiles"><div class="tile"><b>${MAIL.length}</b><span>Emails tracked</span></div><div class="tile"><b>${active.length}</b><span>Categories in use</span></div><div class="tile"><b>${up.length}</b><span>Upcoming deadlines</span></div><div class="tile"><b>${overdue}</b><span>Past their due date</span></div></div></div>
+  ${bars?`<div class="card"><h2 style="margin-bottom:8px">Last 30 days by category</h2><div class="bars">${bars}</div></div>`:''}
+  <div class="card"><h2 style="margin-bottom:6px">Upcoming deadlines</h2>${up.length?up.slice(0,12).map(u=>`<div class="entry"><div>${esc(u.t)}<div class="meta">${esc(u.k)}${u.c?' · '+esc(CAT(u.c).label):''}</div></div><div class="ctl"><span class="chip ${u.d===ds?'warn':''}">${nice(u.d)}</span></div></div>`).join(''):'<div class="empty">No dated deadlines yet.</div>'}</div>
+  <div class="card"><h2 style="margin-bottom:6px">Where each kind of work lands</h2><div class="sub" style="margin-bottom:8px">Add a repeating item to your checklist so it gets tracked like the rest of your plan.</div><div class="tablewrap"><table><thead><tr><th>Category</th><th>Checklist item</th><th class="n">30 days</th><th class="n">Open</th><th>Next due</th><th></th></tr></thead><tbody>${table}</tbody></table></div></div>`;
+}
+
 // ---------- shell ----------
 
+function syncCustom(){for(let i=ITEMS.length-1;i>=0;i--)if(ITEMS[i].custom)ITEMS.splice(i,1);S.custom.forEach(c=>ITEMS.push(Object.assign({custom:true},c)))}
 function render(){
+  syncCustom();
   const v=document.getElementById('view');
-  v.innerHTML=({today:renderToday,check:renderCheck,tasks:renderTasks,team:renderTeam,rem:renderRem,mail:renderMail,log:renderLog,sum:renderSum}[tab])();
+  v.innerHTML=({today:renderToday,check:renderCheck,tasks:renderTasks,team:renderTeam,rem:renderRem,mail:renderMail,map:renderMap,log:renderLog,sum:renderSum}[tab])();
   renderAlerts();
-  if(tab==='mail'&&Date.now()-mailAt>20000)loadMail();
+  if((tab==='mail'||tab==='map')&&Date.now()-mailAt>20000)loadMail();
   document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.tab===tab)));
   const si=document.getElementById('staff');si.value=S.team.length||S.settings.staff;si.disabled=S.team.length>0;
   const end=parse(S.settings.end);const left=Math.round((end-today)/864e5);
@@ -449,6 +533,12 @@ async function onClick(e){
   else if(act==='mailreplied'){await api('/emails/'+id+'/replied',{method:'POST'});await loadMail(true)}
   else if(act==='mailreopen'){await api('/emails/'+id+'/reopen',{method:'POST'});await loadMail(true)}
   else if(act==='maildel'){await api('/emails/'+id,{method:'DELETE'});await loadMail(true)}
+  else if(act==='pdrop'){PENDING=PENDING.filter(x=>x.pid!==b.dataset.pid);render()}
+  else if(act==='pclear'){PENDING=[];render()}
+  else if(act==='psave'){await savePending()}
+  else if(act==='pasteadd'){const t=document.getElementById('paste-raw').value;if(t.trim()){addPending(t,'Pasted text');render()}}
+  else if(act==='addcustom'){const c=CAT(b.dataset.cat),per=b.dataset.per==='week'?'week':'month';if(!S.custom.find(x=>x.id==='c_'+c.id)){S.custom.push({id:'c_'+c.id,area:c.area,per,src:'email',label:c.label+' handled on time',kind:'min',target:1,hint:'Added from your email patterns.'});save()}render()}
+  else if(act==='rmcustom'){S.custom=S.custom.filter(x=>x.id!=='c_'+b.dataset.cat);save();render()}
   else if(act==='logout'){await fetch('/api/logout',{method:'POST'});location.reload()}
   else if(act==='export'){saveFile('tracker-backup-'+fmt(today)+'.json',JSON.stringify(S,null,2),'application/json')}
   else if(act==='prevwk'){sel=fmt(addDays(monday(parse(sel)),-7));render()}
@@ -479,13 +569,15 @@ view.addEventListener('submit',e=>{
 });
 view.addEventListener('change',e=>{
   const t=e.target;
-  if(t.id==='lg-filter'){filterArea=t.value;render()}
+  if(t.dataset&&t.dataset.pf){const p=PENDING.find(x=>x.pid===t.dataset.pid);if(p){const f=t.dataset.pf;p[f]=t.type==='checkbox'?t.checked:t.value;if(f==='cat')render()}}
+  else if(t.id==='pick'&&t.files&&t.files.length){handleFiles(t.files);t.value=''}
+  else if(t.id==='lg-filter'){filterArea=t.value;render()}
   else if(t.dataset&&t.dataset.act==='remtime'){const r=S.reminders.find(x=>x.id===t.dataset.id);if(r&&t.value){r.time=t.value;save();renderAlerts()}}
   else if(t.id==='bk-file'&&t.files&&t.files[0]){const rd=new FileReader();rd.onload=()=>{try{S=norm(JSON.parse(rd.result));save();sumText='';render();setStatus('Backup imported')}catch(err){setStatus('That file is not a valid backup')}};rd.readAsText(t.files[0])}
 });
 
 async function boot(){
-  try{await api('/session');hideLogin();const h=location.hash.slice(1);if(['today','check','tasks','team','rem','mail','log','sum'].includes(h))tab=h;render();initStore()}
+  try{await api('/session');hideLogin();const h=location.hash.slice(1);if(['today','check','tasks','team','rem','mail','map','log','sum'].includes(h))tab=h;render();initStore()}
   catch(e){if(e.message!=='auth')setStatus('Offline')}
 }
 document.getElementById('loginform').addEventListener('submit',async e=>{
@@ -494,6 +586,9 @@ document.getElementById('loginform').addEventListener('submit',async e=>{
   if(r.ok){document.getElementById('pw').value='';boot()}else{const d=await r.json().catch(()=>({}));msg.textContent=d.error||'Could not sign in.'}
 });
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});
+['dragenter','dragover'].forEach(ev=>document.addEventListener(ev,e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files')){e.preventDefault();document.body.classList.add('dragging')}}));
+document.addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.remove('dragging')});
+document.addEventListener('drop',e=>{document.body.classList.remove('dragging');if(e.dataTransfer&&e.dataTransfer.files.length){e.preventDefault();if(!document.getElementById('app').hidden)handleFiles(e.dataTransfer.files)}});
 boot();
 setInterval(renderAlerts,30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderAlerts()});

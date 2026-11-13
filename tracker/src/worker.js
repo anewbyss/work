@@ -161,13 +161,15 @@ function parseAddress(raw) {
   if (m) return { name: m[1].trim(), addr: m[2].trim().toLowerCase() };
   return { name: '', addr: s.toLowerCase() };
 }
-async function storeEmail(env, { from, name, subject, date, messageId }) {
+const slug = (s, max) => (/^[a-z_]*$/.test(String(s || '')) ? String(s || '').slice(0, max) : '');
+const isoDay = (s) => (/^\d{4}-\d{2}-\d{2}$/.test(String(s || '')) ? String(s) : '');
+async function storeEmail(env, { from, name, subject, date, messageId, category, item, due }) {
   const a = parseAddress(from);
   const received = date && !isNaN(Date.parse(date)) ? Date.parse(date) : Date.now();
   const id = messageId ? String(messageId).slice(0, 300) : null;
   const res = await env.DB.prepare(
-    'INSERT OR IGNORE INTO emails (message_id, from_addr, from_name, subject, received_at, created_at) VALUES (?,?,?,?,?,?)'
-  ).bind(id, (a.addr || 'unknown').slice(0, 200), String(name || a.name || '').slice(0, 200), String(subject || '').slice(0, 300), received, Date.now()).run();
+    'INSERT OR IGNORE INTO emails (message_id, from_addr, from_name, subject, received_at, category, item, due, created_at) VALUES (?,?,?,?,?,?,?,?,?)'
+  ).bind(id, (a.addr || 'unknown').slice(0, 200), String(name || a.name || '').slice(0, 200), String(subject || '').slice(0, 300), received, slug(category, 20), slug(item, 20), isoDay(due), Date.now()).run();
   return (res.meta?.changes || 0) > 0;
 }
 // Providers name the fields differently; accept the common shapes. Body fields are ignored on purpose.
@@ -262,14 +264,14 @@ async function handleApi(req, env, url) {
 
   if (path === '/api/emails') {
     if (method === 'GET') {
-      const { results } = await env.DB.prepare('SELECT id, from_addr, from_name, subject, received_at, replied_at, note FROM emails ORDER BY (replied_at IS NULL) DESC, received_at DESC LIMIT 300').all();
+      const { results } = await env.DB.prepare('SELECT id, from_addr, from_name, subject, received_at, replied_at, note, category, item, due FROM emails ORDER BY (replied_at IS NULL) DESC, received_at DESC LIMIT 300').all();
       return json({ emails: results || [] });
     }
     if (method === 'POST') {
       const b = await req.json().catch(() => ({}));
       if (!b.from) return json({ error: 'Sender required' }, 400);
-      await storeEmail(env, { from: b.from, name: b.name, subject: b.subject, date: b.date, messageId: null });
-      return json({ ok: true });
+      const stored = await storeEmail(env, { from: b.from, name: b.name, subject: b.subject, date: b.date, messageId: b.messageId, category: b.category, item: b.item, due: b.due });
+      return json({ ok: true, stored });
     }
   }
   const m = path.match(/^\/api\/emails\/(\d+)(?:\/(replied|reopen))?$/);
@@ -285,7 +287,12 @@ async function handleApi(req, env, url) {
     }
     if (!m[2] && method === 'PATCH') {
       const b = await req.json().catch(() => ({}));
-      await env.DB.prepare('UPDATE emails SET note = ? WHERE id = ?').bind(String(b.note || '').slice(0, 500), id).run();
+      const sets = [], vals = [];
+      if ('note' in b) { sets.push('note = ?'); vals.push(String(b.note || '').slice(0, 500)); }
+      if ('category' in b) { sets.push('category = ?'); vals.push(slug(b.category, 20)); }
+      if ('item' in b) { sets.push('item = ?'); vals.push(slug(b.item, 20)); }
+      if ('due' in b) { sets.push('due = ?'); vals.push(isoDay(b.due)); }
+      if (sets.length) await env.DB.prepare(`UPDATE emails SET ${sets.join(', ')} WHERE id = ?`).bind(...vals, id).run();
       return json({ ok: true });
     }
     if (!m[2] && method === 'DELETE') {

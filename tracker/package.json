@@ -9,6 +9,7 @@
     "db:init": "wrangler d1 execute tracker-db --remote --file=./schema.sql",
     "db:init:local": "wrangler d1 execute tracker-db --local --persist-to .wrangler/state --file=./schema.sql",
     "vapid": "node scripts/gen-vapid.mjs",
+    "test": "node --test test/triage.test.mjs",
     "check": "node --check src/worker.js && node --check public/app.js && node --check public/sw.js"
   },
   "devDependencies": {

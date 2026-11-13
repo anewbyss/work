@@ -1,6 +1,6 @@
 // Service worker: offline app shell + push notifications.
-const CACHE = 'tracker-shell-v1';
-const SHELL = ['/', '/styles.css', '/app.js', '/icon.svg'];
+const CACHE = 'tracker-shell-v2';
+const SHELL = ['/', '/styles.css', '/triage.js', '/app.js', '/icon.svg'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
