@@ -1,4 +1,4 @@
-/* Licence check for Agenda Desk and Ink to Text. Switched off until licence-config.js sets enabled: true.
+/* Licence check for SparkInk Agenda and SparkInk Notes. Switched off until licence-config.js sets enabled: true.
 
    A licence key is a signed token, checked on the device with a public key, so it works offline and needs
    no server:   IDK1.<base64url(JSON payload)>.<base64url(ECDSA P-256 / SHA-256 signature, IEEE P1363)>
@@ -127,7 +127,7 @@
 
   async function gate() {
     var cfg = root.INKDESK_LICENSING || { enabled: false };
-    if (!cfg.enabled || root.top !== root) return { allowed: true }; // inside Agenda Desk: the outer page is checked
+    if (!cfg.enabled || root.top !== root) return { allowed: true }; // inside SparkInk Agenda: the outer page is checked
     var st = await status(cfg);
     if (!st.allowed) {
       var show = function () { screen(cfg, st); };

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ink to Text</title>
+<title>SparkInk Notes</title>
 <meta name="claude:search" content="A handwriting notebook for iPad and Apple Pencil that Claude types up. Keep a shelf of notebooks with pages, paper styles, coloured pens, highlighter, eraser and lasso, with pinch zoom and finger scrolling. A handwriting test learns your letter shapes to read you better, and it keeps working offline once open. Import photos and PDFs as pages to write on, and download the notebook as a PDF or Word document, or copy it into Google Docs. Claude converts the ink and imported pages to typed text or Markdown notes, flags unsure words, and makes notes searchable. Like a digital paper notebook or handwriting recognition app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -187,10 +187,10 @@ details.voc summary{cursor:pointer;font-weight:700;min-height:36px}
 </head>
 <body>
 <header class="hd">
-  <h1 class="brand x" id="home"><i></i>Ink to Text</h1>
+  <h1 class="brand x" id="home"><i></i>SparkInk Notes</h1>
   <div class="crumb" id="crumb" hidden><button class="lnk" type="button" id="toLib">Notebooks</button><span aria-hidden="true">›</span><input id="nbTitle" aria-label="Notebook title" maxlength="80"></div>
   <span class="sync" id="sync"></span>
-  <a class="alt" href="https://claude.ai/artifact/A5GE3nUH9yGUXbMAz9zEqh">Agenda Desk</a>
+  <a class="alt" href="https://claude.ai/artifact/A5GE3nUH9yGUXbMAz9zEqh">SparkInk Agenda</a>
 </header>
 
 <div id="boot">Opening your notebooks…</div>
@@ -257,7 +257,7 @@ details.voc summary{cursor:pointer;font-weight:700;min-height:36px}
         <div id="hwRes"></div>
         <label class="chk"><input type="checkbox" id="hwOn"> Use my handwriting profile when typing up</label>
         <textarea id="hwProf" placeholder="After the test, notes about how you write appear here, for example which letters look alike. You can edit them."></textarea>
-        <div class="row"><button class="btn sm" type="button" id="hwCopy">Copy profile</button><span class="hint" style="margin:0">Paste it into Agenda Desk to use it there too.</span></div>
+        <div class="row"><button class="btn sm" type="button" id="hwCopy">Copy profile</button><span class="hint" style="margin:0">Paste it into SparkInk Agenda to use it there too.</span></div>
       </details>
     </aside>
   </div>
@@ -271,7 +271,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 let uidc=Date.now();const nid=()=>'i'+(uidc++).toString(36)+Math.random().toString(36).slice(2,5);
 let toastT;const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2000)};
 async function copy(text){if(!text){toast('Nothing to copy yet');return}let ok=false;try{await navigator.clipboard.writeText(text);ok=true}catch(e){const ta=document.createElement('textarea');ta.value=text;ta.style.cssText='position:fixed;opacity:0;top:0';document.body.append(ta);ta.select();try{ok=document.execCommand('copy')}catch(_){}ta.remove()}toast(ok?'Copied':'Copy was blocked by the browser')}
-/* Inside Agenda Desk, Ink to Text runs in a frame of the desk and uses the desk's Claude, saving, file storage and downloads.
+/* Inside SparkInk Agenda, SparkInk Notes runs in a frame of the desk and uses the desk's Claude, saving, file storage and downloads.
    Files and stop signals are handed over as the desk's own objects. */
 const HOST=(()=>{try{const p=window.parent;return p!==window&&p.claude&&p.AgendaDeskInk?p:null}catch(e){return null}})();
 const CL=window.claude||(HOST&&HOST.claude)||null;
@@ -772,13 +772,13 @@ $('#hwRes').addEventListener('click',e=>{if(!hwProp)return;if(e.target.id==='hwK
 $('#hwStart').onclick=startTest;$('#tbCheck').onclick=hwCheck;$('#tbLeave').onclick=()=>{location.hash='notebooks'};
 $('#hwOn').onchange=e=>{set.profOn=e.target.checked;saveVocab()};
 $('#hwCopy').onclick=()=>{if(!(set.profile||'').trim()){toast('Take the handwriting test first');return}copy(set.profile)};
-/* embedded in Agenda Desk: send typed text to the agenda; share the handwriting profile with the desk */
+/* embedded in SparkInk Agenda: send typed text to the agenda; share the handwriting profile with the desk */
 if(HOST){document.documentElement.classList.add('embedded');$('#iToAg').hidden=$('#iToAgAll').hidden=false;
   const send=(txt,what)=>{if(!txt.trim()){toast('Convert first, then send');return}try{HOST.AgendaDeskInk.send(txt,CUR?CUR.nb.title:'')}catch(e){toast('Could not reach the agenda');return}toast(what+' sent to the agenda')};
   $('#iToAg').onclick=()=>{if(CUR)send(pg().text,'Page')};
   $('#iToAgAll').onclick=()=>{if(CUR)send(CUR.pages.map(p=>p.text.trim()).filter(Boolean).join('\n\n'),'Notebook')};
-  $('#hwCopy').textContent='Use in Agenda Desk too';$('#hwCopy').nextElementSibling.textContent='Your handwriting readings in the agenda will use it.';
-  $('#hwCopy').onclick=()=>{if(!(set.profile||'').trim()){toast('Take the handwriting test first');return}try{HOST.AgendaDeskInk.profile(set.profile,set.profMeta);toast('Agenda Desk now uses this profile')}catch(e){toast('Could not reach Agenda Desk')}}}
+  $('#hwCopy').textContent='Use in SparkInk Agenda too';$('#hwCopy').nextElementSibling.textContent='Your handwriting readings in the agenda will use it.';
+  $('#hwCopy').onclick=()=>{if(!(set.profile||'').trim()){toast('Take the handwriting test first');return}try{HOST.AgendaDeskInk.profile(set.profile,set.profMeta);toast('SparkInk Agenda now uses this profile')}catch(e){toast('Could not reach SparkInk Agenda')}}}
 let hpT;$('#hwProf').oninput=e=>{set.profile=e.target.value;clearTimeout(hpT);hpT=setTimeout(saveVocab,800)};
 $('#tConv').onclick=()=>{if(!iCtl&&!panelOpen){panelOpen=true;if(innerWidth>=900){set.panel=true;saveSet()}applyPanel()}iConvert(false)};$('#iAll').onclick=()=>iConvert(true);
 const allText=()=>CUR?`# ${CUR.nb.title}\n\n`+CUR.pages.map((p,i)=>`## Page ${i+1}\n\n${p.text.trim()||'(not typed yet)'}`).join('\n\n'):'';

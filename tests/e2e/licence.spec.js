@@ -3,7 +3,7 @@ import { keygen, issue } from '../../scripts/licence.mjs';
 import { quietNetwork } from './helpers.js';
 
 const { publicJwk, privateJwk } = keygen();
-const config = (extra = {}) => `window.INKDESK_LICENSING=${JSON.stringify({ enabled: true, product: 'inkdesk', productName: 'Agenda Desk + Ink to Text', publicKey: publicJwk, trialDays: 0, graceDays: 7, storeUrl: 'https://example.com/buy', ...extra })};`;
+const config = (extra = {}) => `window.INKDESK_LICENSING=${JSON.stringify({ enabled: true, product: 'inkdesk', productName: 'SparkInk', publicKey: publicJwk, trialDays: 0, graceDays: 7, storeUrl: 'https://example.com/buy', ...extra })};`;
 
 async function licensed(page, extra) {
   await quietNetwork(page);
@@ -32,7 +32,7 @@ test('when switched on: locked without a key, refuses a bad key, unlocks with a 
   await page.click('#lic-go');
   await page.waitForLoadState('load');
   await expect(page.locator('#lic')).toHaveCount(0);
-  // the Ink to Text tab inside is not asked again
+  // the SparkInk Notes tab inside is not asked again
   await page.goto('agenda-desk/#ink');
   await expect(page.frameLocator('#inkFrame').locator('#lic')).toHaveCount(0);
   await expect(page.locator('#lic')).toHaveCount(0);

@@ -68,8 +68,8 @@ test('opens with no connection once it has been visited', async ({ page, context
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
   await context.setOffline(true);
   await page.reload();
-  await expect(page).toHaveTitle(/Ink to Text/);
+  await expect(page).toHaveTitle(/SparkInk Notes/);
   await page.goto('agenda-desk/');
-  await expect(page).toHaveTitle(/Agenda Desk/);
+  await expect(page).toHaveTitle(/SparkInk Agenda/);
   await context.setOffline(false);
 });

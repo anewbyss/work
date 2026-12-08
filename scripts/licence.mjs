@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Licence keys for Agenda Desk + Ink to Text.
+// Licence keys for SparkInk.
 //   npm run licence:keygen                      make a signing key pair (once). Private key -> keys/ (git-ignored)
 //   npm run licence:issue -- --plan lifetime    print a licence key
 //   npm run licence:issue -- --plan subscription --days 31 --id order_123

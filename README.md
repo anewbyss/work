@@ -1,9 +1,9 @@
-# Agenda Desk + Ink to Text
+# SparkInk
 
 Two browser apps that work on their own, with no Claude account:
 
-- **Ink to Text**: handwriting notebooks. Write with a finger or pencil, import photos or PDFs, and type pages up. Drawn tables, diagrams, charts and checkboxes come through as tables, lists and figure notes.
-- **Agenda Desk**: meeting agendas, with Ink to Text built in as a tab, so handwritten notes go straight into an agenda.
+- **SparkInk Notes**: handwriting notebooks. Write with a finger or pencil, import photos or PDFs, and type pages up. Drawn tables, diagrams, charts and checkboxes come through as tables, lists and figure notes.
+- **SparkInk Agenda**: meeting agendas, with SparkInk Notes built in as a tab, so handwritten notes go straight into an agenda. The Tracker keeps action items from every meeting, flags overdue ones and carries open ones into the next agenda.
 
 Everything is saved in the browser on the device (IndexedDB) and works offline. Typing up handwriting uses the person's own Anthropic API key, set in **Reader settings**. Nothing else leaves the device.
 

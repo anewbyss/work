@@ -1,4 +1,4 @@
-// Keeps Agenda Desk and Ink to Text working offline. App files: network first, cache as fallback
+// Keeps SparkInk Agenda and SparkInk Notes working offline. App files: network first, cache as fallback
 // (so updates arrive when online). Fonts and the PDF reader from their CDNs: cache first.
 // Imported photos ("_blob/<id>") are served from this device's IndexedDB.
 const CACHE = "inkdesk-v2";

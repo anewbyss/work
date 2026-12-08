@@ -10,7 +10,7 @@ test('notes become a timed agenda, with tables turned into topics and actions', 
   const errors = watchErrors(page);
   await quietNetwork(page);
   await page.goto('agenda-desk/');
-  await expect(page).toHaveTitle(/Agenda Desk/);
+  await expect(page).toHaveTitle(/SparkInk Agenda/);
 
   const a = await parse(page, 'Product sync\n| Topic | Owner | Time |\n|---|---|---|\n| Roadmap review | Sam Lee | 15 |\n| Hiring plan | Ana | 10m |\n- [x] Send last notes @Ana\n- [ ] Book room');
   expect(a.title).toBe('Product sync');
@@ -27,7 +27,7 @@ test('notes become a timed agenda, with tables turned into topics and actions', 
   errors.assert();
 });
 
-test('the Ink to Text tab works inside Agenda Desk and sends pages to the agenda', async ({ page }) => {
+test('the SparkInk Notes tab works inside SparkInk Agenda and sends pages to the agenda', async ({ page }) => {
   const errors = watchErrors(page);
   await quietNetwork(page);
   await page.goto('agenda-desk/#ink');

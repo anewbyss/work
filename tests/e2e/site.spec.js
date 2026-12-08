@@ -12,7 +12,7 @@ test('start page links to both apps and opens Reader settings', async ({ page })
   await expect(page.locator('#sa-dlg')).toBeVisible();
   await page.click('#sa-close');
   await page.click('.cta a[href="ink-to-text/"]');
-  await expect(page).toHaveTitle(/Ink to Text/);
+  await expect(page).toHaveTitle(/SparkInk Notes/);
   errors.assert();
 });
 
@@ -23,7 +23,7 @@ test('version.json names the build, for support and rollouts', async ({ request 
 });
 
 // Accessibility: no critical problems on any page. Serious ones are listed in the report to fix over time.
-for (const [name, url] of [['start page', './'], ['Ink to Text', 'ink-to-text/'], ['Agenda Desk', 'agenda-desk/']]) {
+for (const [name, url] of [['start page', './'], ['SparkInk Notes', 'ink-to-text/'], ['SparkInk Agenda', 'agenda-desk/']]) {
   test(`accessibility: ${name}`, async ({ page }, info) => {
     await quietNetwork(page);
     await page.goto(url);

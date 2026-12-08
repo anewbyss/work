@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Agenda Desk</title>
-<meta name="claude:search" content="A meeting agenda generator that turns rough notes into a timed agenda with owners, item types and start times. Edit items in place, rebalance to the meeting length, then copy as text or Markdown. Notes can be typed, handwritten on a drawing pad, uploaded as photos of paper notes, or sent from the built-in Ink to Text notebook; a short handwriting test teaches it your writing, and it keeps working offline once open. Also extracts action items, runs a live meeting timer through the agenda, and drafts an invite email. Styled like a Swiss railway timetable with large hanging times.">
+<title>SparkInk Agenda</title>
+<meta name="claude:search" content="A meeting agenda generator that turns rough notes into a timed agenda with owners, item types and start times. Edit items in place, rebalance to the meeting length, then copy as text or Markdown. Notes can be typed, handwritten on a drawing pad, uploaded as photos of paper notes, or sent from the built-in SparkInk Notes notebook; a short handwriting test teaches it your writing, and it keeps working offline once open. Also extracts action items, runs a live meeting timer through the agenda, and drafts an invite email. Styled like a Swiss railway timetable with large hanging times.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
@@ -130,6 +130,9 @@ details.hwp{margin-top:10px}details.hwp summary{cursor:pointer;font-weight:700;m
 .at input[type=text]:hover{border-color:var(--line)}
 .at input[type=checkbox]{width:22px;height:22px;accent-color:var(--red)}
 .at tr.done input[type=text]{color:var(--grey);text-decoration:line-through}
+.trf{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--grey)}.trf select{min-height:44px;padding:6px 8px}
+.trk .mt{display:block;font-size:12px;color:var(--grey);padding:0 6px}
+.due{display:inline-block;font-size:12px;font-weight:700;color:var(--grey);padding:0 6px;white-space:nowrap}.due.over{color:var(--red)}.due.soon{color:var(--ink)}
 .vh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px;margin-bottom:16px}
 .vh h2{font-size:clamp(30px,4.4vw,44px);line-height:1.05;margin:0}
 .vh p{margin:4px 0 0;color:var(--grey)}
@@ -176,9 +179,9 @@ details.hwp{margin-top:10px}details.hwp summary{cursor:pointer;font-weight:700;m
 </head>
 <body>
 <header class="hd">
-  <h1 class="brand x"><i></i>Agenda Desk</h1><span class="offl" id="offl" hidden>Offline · your work is saved on this device</span>
+  <h1 class="brand x"><i></i>SparkInk Agenda</h1><span class="offl" id="offl" hidden>Offline · your work is saved on this device</span>
   <nav aria-label="Tools">
-    <a href="#agenda">Agenda</a><a href="#actions">Action items</a><a href="#timer">Meeting timer</a><a href="#invite">Invite email</a><a href="#ink">Ink to Text</a>
+    <a href="#agenda">Agenda</a><a href="#actions">Action items</a><a href="#tracker">Tracker</a><a href="#timer">Meeting timer</a><a href="#invite">Invite email</a><a href="#ink">SparkInk Notes</a>
   </nav>
 </header>
 
@@ -208,7 +211,7 @@ details.hwp{margin-top:10px}details.hwp summary{cursor:pointer;font-weight:700;m
           <div class="row"><button class="btn q sm" type="button" id="tStart">Take the handwriting test</button></div>
           <div id="hwRes"></div>
           <label class="chk"><input type="checkbox" id="hwOn"> Use my handwriting profile when reading</label>
-          <textarea id="hwProf" aria-label="My handwriting profile" placeholder="After the test, notes on how you write appear here. Took the test in the Ink to Text tab? Use “Use in Agenda Desk too” there, or paste a copied profile here."></textarea>
+          <textarea id="hwProf" aria-label="My handwriting profile" placeholder="After the test, notes on how you write appear here. Took the test in the SparkInk Notes tab? Use “Use in SparkInk Agenda too” there, or paste a copied profile here."></textarea>
         </details>
       </div>
       <div class="fl">
@@ -226,7 +229,7 @@ details.hwp{margin-top:10px}details.hwp summary{cursor:pointer;font-weight:700;m
         <button class="btn q" type="button" id="bClear">Clear</button>
         <button class="btn q" type="button" id="bSample">Sample</button>
       </div>
-      <p class="hint" style="margin:10px 0 0">Ctrl + Enter generates. Your notes stay in this browser. For long handwritten notes, open the <a href="#ink" style="color:var(--red);font-weight:700">Ink to Text</a> tab: write in notebooks there, then Send to agenda.</p>
+      <p class="hint" style="margin:10px 0 0">Ctrl + Enter generates. Your notes stay in this browser. For long handwritten notes, open the <a href="#ink" style="color:var(--red);font-weight:700">SparkInk Notes</a> tab: write in notebooks there, then Send to agenda.</p>
     </form>
 
     <div>
@@ -255,7 +258,16 @@ details.hwp{margin-top:10px}details.hwp summary{cursor:pointer;font-weight:700;m
   <div class="vh"><div><h2 class="x">Action items</h2><p id="actCount"></p></div>
     <div class="row"><button class="btn" id="bActAdd">Add task</button><button class="btn" id="bActCopy">Copy list</button></div></div>
   <table class="at"><thead><tr><th style="width:44px">Done</th><th>Task</th><th style="width:22%">Owner</th><th style="width:18%">Due</th><th style="width:44px"></th></tr></thead><tbody id="actBody"></tbody></table>
-  <p class="hint" style="margin-top:12px">Pulled from lines like “Lena to share the dashboard by Fri”, “todo: book room” or “follow up: …”. Edits are kept when you regenerate.</p>
+  <p class="hint" style="margin-top:12px">Pulled from lines like “Lena to share the dashboard by Fri”, “todo: book room” or “follow up: …”. Edits are kept when you regenerate. Items from every meeting stay in the <a href="#tracker" style="color:var(--red);font-weight:700">Tracker</a>.</p>
+</section>
+
+<section id="v-tracker" hidden>
+  <div class="vh"><div><h2 class="x">Tracker</h2><p id="trCount"></p></div>
+    <div class="row"><label class="trf">Show <select id="trShow"><option value="open">Open</option><option value="over">Overdue</option><option value="done">Done</option><option value="all">All</option></select></label>
+      <label class="trf">Owner <select id="trOwner"><option value="">Everyone</option></select></label></div></div>
+  <div class="row" style="margin-bottom:12px"><button class="btn" id="bTrRev">Add review to agenda</button><button class="btn" id="bTrCopy">Copy open items</button><button class="btn q" id="bTrClean">Remove done</button></div>
+  <table class="at trk"><thead><tr><th style="width:44px">Done</th><th>Task</th><th style="width:20%">Owner</th><th style="width:22%">Due</th><th style="width:44px"></th></tr></thead><tbody id="trBody"></tbody></table>
+  <p class="hint" style="margin-top:12px">Action items from every meeting collect here and stay when you move on. Press Clear on the notes to start the next meeting: its agenda opens with a review of anything still open. Everything stays in this browser.</p>
 </section>
 
 <section id="v-timer" hidden>
@@ -287,7 +299,7 @@ details.hwp{margin-top:10px}details.hwp summary{cursor:pointer;font-weight:700;m
   </div>
 </section>
 </main>
-<section id="v-ink" class="inkv" hidden><iframe id="inkFrame" title="Ink to Text: handwriting notebook" allow="clipboard-write"></iframe></section>
+<section id="v-ink" class="inkv" hidden><iframe id="inkFrame" title="SparkInk Notes: handwriting notebook" allow="clipboard-write"></iframe></section>
 <div id="toast" role="status"></div>
 
 <script>
@@ -318,7 +330,7 @@ const KEY='agendaDesk.v1';
 const blank=()=>({notes:SAMPLE,f:{title:'',date:'',start:'',length:'',order:'smart',att:'',goal:'',book:true},dirty:{},ag:null,actions:[],inv:null});
 let S=blank();
 try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.f)S=Object.assign(blank(),j)}catch(e){}
-let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},250)};
+let saveT;const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{track();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},250)};
 const hist=[];
 const snap=()=>JSON.stringify({ag:S.ag,actions:S.actions});
 const pushUndo=(s)=>{hist.push(s||snap());if(hist.length>40)hist.shift();$('#bUndo').disabled=false};
@@ -468,18 +480,20 @@ function generate(){
   const p=parse(S.notes,S.dirty.att?splitAtt(S.f.att):[]),f=S.f,d=S.dirty;
   const set=(k,v)=>{if(!d[k])f[k]=v??''};
   set('title',p.title);set('date',p.date);set('start',p.start);set('length',p.length?String(p.length):'');set('att',p.att.join(', '));set('goal',p.goal);
-  S.ag=build(p,f);
+  if(!S.mid||(S.mdate&&f.date&&S.mdate!==f.date))S.mid=nid();S.mdate=f.date;
+  S.ag=build(p,f);addReview(false);
   const old=new Map(S.actions.map(a=>[a.task.toLowerCase(),a]));
   S.actions=p.actions.map(a=>old.get(a.task.toLowerCase())||a).concat(S.actions.filter(a=>a.manual&&!p.actions.some(b=>b.task.toLowerCase()===a.task.toLowerCase())));
   S.inv=null;resetTimer();fillFields();renderAgenda();save();
   const n=S.ag.items.length,m=S.actions.length;
-  status(n?`Built ${n} agenda items${m?` and ${m} action item${m>1?'s':''}`:''}. Click any line to edit it.`:'No topics found. Add a line per topic.');
+  const po=carried().length;
+  status(n?`Built ${n} agenda items${m?` and ${m} action item${m>1?'s':''}`:''}.${po?` ${po} open item${po>1?'s':''} from earlier meetings are on the agenda for review.`:''} Click any line to edit it.`:'No topics found. Add a line per topic.');
 }
 
 $('#form').addEventListener('submit',e=>{e.preventDefault();S.notes=$('#notes').value;generate()});
 $('#notes').addEventListener('input',e=>{S.notes=e.target.value;save()});
 $('#notes').addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();S.notes=e.target.value;generate()}});
-$('#bClear').onclick=()=>{S.notes='';S.dirty={};Object.assign(S.f,{title:'',date:'',start:'',length:'',att:'',goal:''});$('#notes').value='';fillFields();$('#notes').focus();save()};
+$('#bClear').onclick=()=>{S.notes='';S.mid=nid();S.dirty={};Object.assign(S.f,{title:'',date:'',start:'',length:'',att:'',goal:''});$('#notes').value='';fillFields();$('#notes').focus();save()};
 $('#bSample').onclick=()=>{S.notes=SAMPLE;S.dirty={};$('#notes').value=SAMPLE;generate()};
 fieldEls.forEach(e=>{
   const k=e.dataset.f;
@@ -639,12 +653,94 @@ $('#invBody').addEventListener('input',e=>{if(S.inv){S.inv.body=e.target.value;s
 $('#bInvRe').onclick=()=>{if(S.ag){draftInvite();renderInvite();toast('Redrafted from the agenda')}};
 $('#bInvCopy').onclick=()=>copy('Subject: '+$('#invSubj').value+'\n\n'+$('#invBody').value);
 
+/* ---------- tracker: action items across meetings ---------- */
+const TKEY='agendaDesk.tracker.v1';
+let T={items:[]};
+try{const j=JSON.parse(localStorage.getItem(TKEY));if(j&&Array.isArray(j.items))T=j}catch(e){}
+const tsave=()=>{try{localStorage.setItem(TKEY,JSON.stringify(T))}catch(e){}};
+const MON=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'],WDS=['sun','mon','tue','wed','thu','fri','sat'];
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const day0=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
+const addD=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+// Reads dates people write: "Fri", "next Tue", "Dec 12", "12 Dec", "12/03", "2027-01-08", "tomorrow", "end of month"
+function dateIn(str,base){
+  const s=String(str||'').toLowerCase();if(!s.trim())return null;base=day0(base||new Date());let m;
+  const near=(mo,d)=>{const y=base.getFullYear();let t=new Date(y,mo,d);if(t<addD(base,-60))t=new Date(y+1,mo,d);return t};
+  if((m=/(\d{4})-(\d{1,2})-(\d{1,2})/.exec(s)))return new Date(+m[1],+m[2]-1,+m[3]);
+  if((m=/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b/.exec(s)))return near(MON.indexOf(m[1]),+m[2]);
+  if((m=/\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)/.exec(s)))return near(MON.indexOf(m[2]),+m[1]);
+  if((m=/\b(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\b/.exec(s))){if(m[3]){let y=+m[3];if(y<100)y+=2000;return new Date(y,+m[1]-1,+m[2])}return near(+m[1]-1,+m[2])}
+  if(/\btoday\b|\beod\b|end of (the )?day|tonight/.test(s))return base;
+  if(/\btomorrow\b/.test(s))return addD(base,1);
+  if(/end of (the )?month|\beom\b/.test(s))return new Date(base.getFullYear(),base.getMonth()+1,0);
+  if(/next week/.test(s))return addD(base,7);
+  if(/end of (the )?week|\beow\b|this week/.test(s))return addD(base,(5-base.getDay()+7)%7);
+  if((m=/\b(sun|mon|tue|wed|thu|fri|sat)[a-z]*\b/.exec(s))){let n=(WDS.indexOf(m[1])-base.getDay()+7)%7;if(/\bnext\s+(sun|mon|tue|wed|thu|fri|sat)/.test(s))n+=7;return addD(base,n)}
+  return null}
+function dueOf(x){const base=dateIn(x.mdate)||new Date(x.created||Date.now());
+  if(/\bbefore\b.*\bmeet/i.test(x.due))return ymd(addD(base,-1));const d=dateIn(x.due,base);return d?ymd(d):''}
+const isSample=()=>S.notes.trim()===SAMPLE.trim();
+// Files the current meeting's action items in the tracker. Runs with every save.
+function track(){
+  if(!S.mid)S.mid=nid();
+  const mine=T.items.filter(x=>x.mid===S.mid),now=Date.now();
+  if(isSample()){if(mine.length){T.items=T.items.filter(x=>x.mid!==S.mid);tsave()}return}
+  const byId=new Map(mine.map(x=>[x.src,x])),byTask=new Map(mine.map(x=>[x.task.toLowerCase(),x]));
+  const title=S.ag?.title||S.f.title||'Untitled meeting',date=S.f.date||'';
+  const next=S.actions.filter(a=>a.task.trim()).map(a=>{
+    const o=byId.get(a.id)||byTask.get(a.task.toLowerCase()),x=o||{id:'t'+nid(),created:now};
+    if(o&&o.src!==a.id&&o.done&&!a.done)a.done=true; // a rebuilt list keeps what was ticked off
+    Object.assign(x,{src:a.id,mid:S.mid,task:a.task.trim(),owner:a.owner.trim(),due:a.due.trim(),done:!!a.done,meeting:title,mdate:date});
+    if(x.done&&!x.doneAt)x.doneAt=now;if(!x.done)delete x.doneAt;x.dueOn=dueOf(x);return x});
+  T.items=T.items.filter(x=>x.mid!==S.mid).concat(next);tsave();
+  if(location.hash==='#tracker')renderTracker()}
+const carried=()=>T.items.filter(x=>!x.done&&x.mid!==S.mid);
+// Puts a review of open items from earlier meetings near the top of the agenda
+function addReview(user){
+  if(!S.ag)return 0;S.ag.items=S.ag.items.filter(x=>!x.rev);const L=carried();
+  if(L.length){const det=L.slice(0,5).map(x=>(x.owner?x.owner+': ':'')+x.task).join('; ')+(L.length>5?` and ${L.length-5} more`:'');
+    const at=S.ag.items[0]&&S.ag.items[0].book?1:0;
+    S.ag.items.splice(at,0,{id:nid(),title:`Review open action items (${L.length})`,owner:'',min:0,type:'update',detail:det.slice(0,200),fixed:false,rev:1})}
+  if(user||L.length)allocate(S.ag);return L.length}
+const dueLbl=x=>{if(!x.dueOn)return x.due?'':'No date';const t=ymd(new Date()),d=new Date(x.dueOn+'T12:00'),f=d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+  if(x.done)return f;if(x.dueOn<t)return 'Overdue · '+f;if(x.dueOn===t)return 'Due today';return (x.dueOn<=ymd(addD(new Date(),6))?'Due ':'')+f};
+function renderTracker(){
+  const t=ymd(new Date()),show=$('#trShow').value,os=$('#trOwner'),own=os.value;
+  const owners=[...new Set(T.items.map(x=>x.owner).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  os.innerHTML='<option value="">Everyone</option>'+owners.map(o=>`<option${o===own?' selected':''}>${esc(o)}</option>`).join('')+`<option value="-"${own==='-'?' selected':''}>Unassigned</option>`;
+  const open=T.items.filter(x=>!x.done),over=open.filter(x=>x.dueOn&&x.dueOn<t);
+  $('#trCount').textContent=T.items.length?`${open.length} open · ${over.length} overdue · ${T.items.length-open.length} done`:'Nothing tracked yet';
+  $('#bTrRev').disabled=!S.ag||!carried().length;
+  let L=T.items.filter(x=>show==='all'||(show==='done'?x.done:show==='over'?!x.done&&x.dueOn&&x.dueOn<t:!x.done));
+  if(own)L=L.filter(x=>own==='-'?!x.owner:x.owner===own);
+  L.sort((a,b)=>(a.done-b.done)||((a.dueOn||'9')<(b.dueOn||'9')?-1:(a.dueOn||'9')>(b.dueOn||'9')?1:0)||a.created-b.created);
+  const empty=T.items.length?'Nothing matches. Change Show or Owner above.':'No action items yet. Generate an agenda from your notes and its tasks appear here.';
+  $('#trBody').innerHTML=L.length?L.map(x=>{const cl=x.done?'':x.dueOn&&x.dueOn<t?' over':x.dueOn&&x.dueOn<=ymd(addD(new Date(),2))?' soon':'';
+    return `<tr data-t="${x.id}" class="${x.done?'done':''}"><td><input type="checkbox" data-k="done" aria-label="Done"${x.done?' checked':''}></td>
+<td class="tk"><input type="text" data-k="task" value="${esc(x.task)}" aria-label="Task"><span class="mt">${esc(x.meeting)}${x.mdate?' · '+esc(x.mdate):''}</span></td><td class="o"><input type="text" data-k="owner" value="${esc(x.owner)}" placeholder="Owner" aria-label="Owner"></td>
+<td class="d"><input type="text" data-k="due" value="${esc(x.due)}" placeholder="Due" aria-label="Due"><span class="due${cl}">${esc(dueLbl(x))}</span></td><td class="x">${ib('rm','Remove task')}</td></tr>`}).join(''):`<tr><td colspan="5" class="empty">${empty}</td></tr>`}
+const TB=$('#trBody');
+function trEdit(x,k,v){x[k]=v;if(k==='done'){if(v)x.doneAt=Date.now();else delete x.doneAt}x.dueOn=dueOf(x);
+  const a=x.mid===S.mid&&S.actions.find(y=>y.id===x.src);if(a){a[k]=v;renderActsPrev();save()}tsave()}
+TB.addEventListener('input',e=>{const k=e.target.dataset.k,x=T.items.find(y=>y.id===e.target.closest('tr')?.dataset.t);if(!x||!k)return;
+  if(k==='done'){trEdit(x,'done',e.target.checked);renderTracker()}else trEdit(x,k,e.target.value)});
+TB.addEventListener('change',e=>{if(e.target.dataset.k&&e.target.dataset.k!=='done')renderTracker()});
+TB.addEventListener('click',e=>{const b=e.target.closest('[data-a="rm"]');if(!b)return;const x=T.items.find(y=>y.id===b.closest('tr').dataset.t);if(!x)return;
+  T.items=T.items.filter(y=>y!==x);if(x.mid===S.mid){S.actions=S.actions.filter(a=>a.id!==x.src);renderActsPrev();save()}tsave();renderTracker()});
+$('#trShow').onchange=renderTracker;$('#trOwner').onchange=renderTracker;
+$('#bTrRev').onclick=()=>{if(!S.ag)return;pushUndo();const n=addReview(true);renderAgenda();save();location.hash='agenda';toast(n?`Review of ${n} open item${n>1?'s':''} added`:'Nothing open from earlier meetings')};
+$('#bTrCopy').onclick=()=>{const open=T.items.filter(x=>!x.done),g=new Map();open.forEach(x=>{const k=x.owner||'Unassigned';g.set(k,(g.get(k)||[]).concat(x))});
+  copy([...g].map(([o,L])=>o+'\n'+L.map(x=>`- [ ] ${x.task}${x.due?' (due '+x.due+')':''} · ${x.meeting}`).join('\n')).join('\n\n')||'No open action items')};
+$('#bTrClean').onclick=()=>{const n=T.items.filter(x=>x.done).length;if(!n){toast('Nothing done yet');return}
+  T.items=T.items.filter(x=>!x.done||(x.mid===S.mid));tsave();renderTracker();toast('Removed done items from earlier meetings')};
+addEventListener('storage',e=>{if(e.key===TKEY){try{T=JSON.parse(e.newValue)||{items:[]}}catch(_){}if(location.hash==='#tracker')renderTracker()}});
+
 /* ---------- routing + boot ---------- */
-const VIEWS=['agenda','actions','timer','invite','ink'];
+const VIEWS=['agenda','actions','tracker','timer','invite','ink'];
 function route(){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:'agenda';
   document.querySelector('main').hidden=v==='ink';if(v==='ink'){const fr=$('#inkFrame');if(!fr.src)fr.src='ink.html';document.documentElement.style.setProperty('--hdh',Math.ceil(document.querySelector('.hd').getBoundingClientRect().height)+'px')}
   VIEWS.forEach(n=>{$('#v-'+n).hidden=n!==v;document.querySelector(`nav a[href="#${n}"]`).classList.toggle('on',n===v)});
-  if(v==='timer')renderTimer();if(v==='invite')renderInvite();if(v==='actions')renderActions()}
+  if(v==='timer')renderTimer();if(v==='invite')renderInvite();if(v==='actions')renderActions();if(v==='tracker')renderTracker()}
 window.addEventListener('hashchange',route);
 $('#notes').value=S.notes;
 /* ---------- handwriting ---------- */
@@ -809,12 +905,12 @@ $('#hwRes').addEventListener('click',e=>{if(!hwProp)return;if(e.target.id==='hwK
 $('#hwOn').onchange=e=>{HW.on=e.target.checked;saveHW()};
 $('#hwProf').oninput=e=>{HW.profile=e.target.value;HW.meta=null;saveHW();$('#hwStat').textContent=HW.profile.trim()?'Using a profile you added.':'Not tested yet. Copy six short lines on the pad; Claude measures how well it reads you and learns your letter shapes. About 3 minutes.'};
 hwStatus();
-/* ---------- Ink to Text tab: the notebook app runs in a frame (ink.html) and hands typed text back ---------- */
+/* ---------- SparkInk Notes tab: the notebook app runs in a frame (ink.html) and hands typed text back ---------- */
 window.AgendaDeskInk={
   send(text,title){const t=String(text||'').split('\n').map(l=>l.replace(/^#{1,6}\s+/,'').replace(/\*\*([^*]+)\*\*/g,'$1').replace(/^=+\s*Page\s*\d+\s*=+$/i,'')).join('\n').replace(/\n{3,}/g,'\n\n').trim();if(!t)return;const cur=$('#notes').value.trim(),fresh=!cur||cur===SAMPLE.trim();
     S.notes=fresh?t:cur+'\n\n'+t;$('#notes').value=S.notes;setMode('type');generate();save();
-    $('#noteHint').textContent='Added from Ink to Text. Check the lines, edit anything misread, then press Generate agenda.';
-    location.hash='agenda';toast(fresh?'Notes from Ink to Text: agenda built':'Added to your notes: agenda rebuilt')},
+    $('#noteHint').textContent='Added from SparkInk Notes. Check the lines, edit anything misread, then press Generate agenda.';
+    location.hash='agenda';toast(fresh?'Notes from SparkInk Notes: agenda built':'Added to your notes: agenda rebuilt')},
   profile(p,meta){HW.profile=String(p||'');HW.meta=meta||null;HW.on=true;saveHW();hwStatus()}};
 addEventListener('resize',()=>{if(location.hash==='#ink')document.documentElement.style.setProperty('--hdh',Math.ceil(document.querySelector('.hd').getBoundingClientRect().height)+'px')});
 if(S.ag){fillFields();renderAgenda();status('Picked up where you left off.')}else generate();

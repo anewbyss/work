@@ -1,4 +1,4 @@
-/* Standalone runtime for Agenda Desk and Ink to Text, so they work as ordinary web apps:
+/* Standalone runtime for SparkInk Agenda and SparkInk Notes, so they work as ordinary web apps:
    - notebooks, settings and imported photos are kept on this device (IndexedDB), shared by both apps on this site;
    - downloads are saved by the browser;
    - the apps keep working offline once opened (service worker);
@@ -147,7 +147,7 @@
   /* ---- Reader settings: a small button and panel ---- */
   function notice(t) { const n = document.getElementById('sa-note'); if (n) { n.textContent = t; n.hidden = false } }
   function ui() {
-    if (window.top !== window) return; // inside Agenda Desk: the outer page has the button
+    if (window.top !== window) return; // inside SparkInk Agenda: the outer page has the button
     const css = document.createElement('style');
     css.textContent = `#sa-btn{position:fixed;right:14px;bottom:14px;z-index:9999;min-height:44px;padding:0 14px;border:2px solid #111;background:#fff;color:#111;font:700 14px system-ui,sans-serif;cursor:pointer;box-shadow:3px 3px 0 #111}
 #sa-dlg{max-width:520px;width:calc(100% - 32px);border:2px solid #111;padding:20px;font:15px/1.5 system-ui,sans-serif;color:#111}

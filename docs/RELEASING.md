@@ -33,7 +33,7 @@ In `web/licence-config.js`:
 window.INKDESK_LICENSING = {
   enabled: true,
   product: 'inkdesk',
-  productName: 'Agenda Desk + Ink to Text',
+  productName: 'SparkInk',
   publicKey: { /* the public JWK keygen printed */ },
   trialDays: 14,          // 0 for no trial
   graceDays: 7,           // days a subscription keeps working after it ends
@@ -61,4 +61,4 @@ window.INKDESK_LICENSING = {
 
 Keys are signed (ECDSA P-256) and checked in the browser against the public key, so the app works offline and needs no server. It stops casual sharing and makes buying the easy path. It is not copy protection: the code runs on the buyer's device and someone determined can remove the check. Anything that must be enforced needs a server.
 
-The check is skipped when an app is opened inside another (Ink to Text inside Agenda Desk), so a buyer is asked once.
+The check is skipped when an app is opened inside another (SparkInk Notes inside SparkInk Agenda), so a buyer is asked once.

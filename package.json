@@ -2,7 +2,7 @@
   "name": "inkdesk",
   "version": "1.0.0",
   "private": true,
-  "description": "Agenda Desk and Ink to Text: handwriting notebooks and meeting agendas that run in the browser, offline.",
+  "description": "SparkInk Agenda and SparkInk Notes: handwriting notebooks and meeting agendas that run in the browser, offline.",
   "type": "module",
   "engines": {
     "node": ">=22"
