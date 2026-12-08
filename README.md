@@ -1,1 +1,56 @@
-# work
+# Agenda Desk + Ink to Text
+
+Two browser apps that work on their own, with no Claude account:
+
+- **Ink to Text**: handwriting notebooks. Write with a finger or pencil, import photos or PDFs, and type pages up. Drawn tables, diagrams, charts and checkboxes come through as tables, lists and figure notes.
+- **Agenda Desk**: meeting agendas, with Ink to Text built in as a tab, so handwritten notes go straight into an agenda.
+
+Everything is saved in the browser on the device (IndexedDB) and works offline. Typing up handwriting uses the person's own Anthropic API key, set in **Reader settings**. Nothing else leaves the device.
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `src/ink-to-text.html`, `src/agenda-desk.html` | The apps. Same source as the Claude artifacts. |
+| `web/` | Start page, `standalone.js` (storage, downloads and the reader without Claude), service worker, licence check and its settings |
+| `scripts/build.mjs` | Builds `dist/`: the site you host |
+| `scripts/check.mjs` | Release checks (see below) |
+| `scripts/licence.mjs` | Makes signing keys and issues licence keys |
+| `tests/unit`, `tests/e2e` | Node unit tests; Playwright tests in Chrome and iPad Safari |
+| `docs/RELEASING.md` | How to release, and the checklist for starting to sell |
+
+## Commands
+
+```sh
+npm ci
+npx playwright install chromium webkit   # once
+npm run build      # makes dist/
+npm run serve      # http://localhost:4173
+npm test           # build, checks, unit and browser tests
+```
+
+`E2E_PROJECTS=chromium npm run test:e2e` runs the browser tests in Chrome only.
+
+## Release checks
+
+`npm run check` fails the build when:
+
+- a script will not parse as ES2020, or uses something older Safari lacks (regex lookbehind, `.at()`, `findLast`, `structuredClone`, `Object.hasOwn`, `toSorted`)
+- a page loads anything from a host not on the allowed list
+- a page is missing its language, title or viewport, or is over the size budget
+- a secret is found: an API key, a private key, or any file under `keys/`
+- licensing is switched on without a public key and an https store link
+
+GitHub Actions runs all of this, plus the browser tests and accessibility scans, on every pull request (`.github/workflows/ci.yml`).
+
+## Updating from the Claude artifacts
+
+The artifacts are the design source. After changing one, copy its HTML over `src/ink-to-text.html` or `src/agenda-desk.html`, then run `npm test`. The build adds the standalone parts; don't add them to `src/`.
+
+## Hosting
+
+`dist/` is a plain static site. Any static host works (GitHub Pages, Cloudflare Pages, Netlify). This repository is private, so free GitHub Pages is not available for it. Each tagged release attaches a zip of `dist/` to upload anywhere.
+
+## Licensing
+
+A licence check is built in and **switched off** (`web/licence-config.js`). See `docs/RELEASING.md` before switching it on.

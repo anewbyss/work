@@ -1,0 +1,45 @@
+import { expect } from '@playwright/test';
+
+// Network that tests must not depend on: fonts load as empty, the Claude API is answered by a stand-in.
+export async function quietNetwork(page, reply = 'Typed text') {
+  await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ status: 200, body: '' }));
+  const calls = [];
+  await page.route('https://api.anthropic.com/**', async (r) => {
+    const q = r.request();
+    calls.push({ headers: q.headers(), body: JSON.parse(q.postData() || '{}') });
+    const ev = (o) => `event: ${o.type}\ndata: ${JSON.stringify(o)}\n\n`;
+    const text = typeof reply === 'function' ? reply(calls.at(-1)) : reply;
+    await r.fulfill({
+      status: 200,
+      headers: { 'content-type': 'text/event-stream', 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' },
+      body: ev({ type: 'message_start', message: { id: 'm', type: 'message' } }) +
+        ev({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text } }) +
+        ev({ type: 'message_delta', delta: { stop_reason: 'end_turn' } }) + ev({ type: 'message_stop' }),
+    });
+  });
+  return calls;
+}
+
+// Collects page errors; call .assert() at the end of a test.
+export function watchErrors(page) {
+  const errs = [];
+  page.on('pageerror', (e) => errs.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error' && !/fonts|favicon|Failed to load resource/.test(m.text())) errs.push(m.text()); });
+  return { errs, assert: () => expect(errs, errs.join('\n')).toEqual([]) };
+}
+
+export async function scribble(page, canvas, lines = [200, 260]) {
+  const bx = await page.locator(canvas).boundingBox();
+  for (const y of lines) {
+    await page.mouse.move(bx.x + 150, bx.y + y);
+    await page.mouse.down();
+    for (let i = 0; i < 20; i++) await page.mouse.move(bx.x + 150 + i * 14, bx.y + y + Math.sin(i) * 10);
+    await page.mouse.up();
+  }
+}
+
+export const jpeg = async (page, label = 'Photo page') => Buffer.from((await page.evaluate((t) => {
+  const c = document.createElement('canvas'); c.width = 800; c.height = 600;
+  const g = c.getContext('2d'); g.fillStyle = '#eadfcf'; g.fillRect(0, 0, 800, 600); g.fillStyle = '#222'; g.font = '60px serif'; g.fillText(t, 80, 200);
+  return c.toDataURL('image/jpeg', 0.9);
+}, label)).split(',')[1], 'base64');
