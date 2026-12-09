@@ -1,0 +1,147 @@
+/* Finds the lines of handwriting on a page, for the on-device reader.
+   Input: a greyscale page (0 = black, 255 = white), already scaled so the page is about 1400 px wide.
+   Output: boxes [{x, y, w, h}] in reading order, each one line of writing.
+   Steps: keep only dark ink (faint ruled lines drop out); label connected pieces of ink; drop pieces that are
+   lines, boxes and arrows rather than letters (long and thin, or large and mostly empty); join the letters
+   that sit side by side at the same height into lines. Works in browsers and in Node (for tests). */
+(function (root) {
+  function findLines(g, W, H, opt) {
+    opt = opt || {};
+    // ink is dark, and darker than the paper around it, on surroundings that are mostly light (a local average over
+    // ~60 px): dark toolbars and panels in a screenshot, their edges, shadows and faint ruled lines are not ink
+    const ink = new Uint8Array(W * H), S = new Float64Array((W + 1) * (H + 1)), R = opt.radius || 30, gap = opt.contrast || 40, dark = opt.dark || 128, paper = opt.paper || 175;
+    for (let y = 0; y < H; y++) { let row = 0; for (let x = 0; x < W; x++) { row += g[y * W + x]; S[(y + 1) * (W + 1) + x + 1] = S[y * (W + 1) + x + 1] + row } }
+    for (let y = 0; y < H; y++) {
+      const y0 = Math.max(0, y - R), y1 = Math.min(H, y + R + 1);
+      for (let x = 0; x < W; x++) {
+        const x0 = Math.max(0, x - R), x1 = Math.min(W, x + R + 1);
+        const mean = (S[y1 * (W + 1) + x1] - S[y0 * (W + 1) + x1] - S[y1 * (W + 1) + x0] + S[y0 * (W + 1) + x0]) / ((y1 - y0) * (x1 - x0));
+        const v = g[y * W + x]; ink[y * W + x] = v < dark && v < mean - gap && mean > paper ? 1 : 0;
+      }
+    }
+
+    // connected components (8-neighbour), iterative flood fill
+    const stack = new Int32Array(W * H);
+    function components() {
+    const lab = new Int32Array(W * H), comps = [];
+    let n = 0;
+    for (let p = 0; p < ink.length; p++) {
+      if (!ink[p] || lab[p]) continue;
+      n++; let sp = 0, x0 = W, y0 = H, x1 = 0, y1 = 0, area = 0;
+      stack[sp++] = p; lab[p] = n;
+      while (sp) {
+        const q = stack[--sp], x = q % W, y = (q / W) | 0; area++;
+        if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+          const r = ny * W + nx; if (ink[r] && !lab[r]) { lab[r] = n; stack[sp++] = r }
+        }
+      }
+      comps.push({ id: n, x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1, area });
+    }
+    return comps.filter(c => c.area >= 6 && (c.w > 2 || c.h > 2)); // without specks
+    }
+    let parts = components();
+    if (!parts.length) return [];
+    // typical letter height: median height of the pieces
+    const hs = parts.map(c => c.h).sort((a, b) => a - b), med = hs[(hs.length / 2) | 0] || 20;
+    const xh = Math.max(8, med);
+    // rub out long straight strokes (box sides, underlines, arrow shafts, ruled lines) where they run more than
+    // three letters long, allowing a pixel of wobble; then find the pieces again
+    const L = Math.round(xh * 2.2), rub = new Uint8Array(W * H);
+    for (let y = 0; y < H; y++) {
+      let run = 0;
+      for (let x = 0; x <= W; x++) {
+        const on = x < W && (ink[y * W + x] || (y > 0 && ink[(y - 1) * W + x]) || (y < H - 1 && ink[(y + 1) * W + x]));
+        if (on) run++; else { if (run >= L) for (let k = x - run; k < x; k++) { rub[y * W + k] = 1 } run = 0 }
+      }
+    }
+    for (let x = 0; x < W; x++) {
+      let run = 0;
+      for (let y = 0; y <= H; y++) {
+        const on = y < H && (ink[y * W + x] || (x > 0 && ink[y * W + x - 1]) || (x < W - 1 && ink[y * W + x + 1]));
+        if (on) run++; else { if (run >= L) for (let k = y - run; k < y; k++) rub[k * W + x] = 1; run = 0 }
+      }
+    }
+    if (opt.debug) opt.debug.raw = ink.slice();
+    // only the pixels of the stroke itself go (a letter crossing the stroke keeps its other pixels)
+    let rubbed = 0;
+    for (let i = 0; i < ink.length; i++) if (rub[i] && ink[i]) { ink[i] = 0; rubbed++ }
+    if (rubbed) parts = components();
+    // drop non-letters: very long thin strokes (ruled lines, box sides, arrow shafts) and big sparse shapes (boxes, connectors)
+    const isRule = c => (c.w > xh * 6 && c.h < xh * 0.9) || (c.h > xh * 4 && c.w < xh * 0.6);
+    const sparse = c => c.w * c.h > xh * xh * 20 && c.area / (c.w * c.h) < 0.04;
+    const isFrame = c => c.w > xh * 5 && c.h > xh * 2.2 && c.area / (c.w * c.h) < 0.08;
+    // solid shapes (toolbars, buttons in a screenshot) and anything as wide as the page
+    const solid = c => c.area > xh * xh * 6 && c.area / (c.w * c.h) > 0.45;
+    // what is left of a box side or a connector: a thin tall piece, or a big piece that is mostly empty
+    const post = c => (c.h > xh * 2.6 && c.w < xh * 1.5) || (c.area / (c.w * c.h) < 0.07 && (c.h > xh * 2.2 || c.w > xh * 5));
+    parts = parts.filter(c => !isRule(c) && !sparse(c) && !isFrame(c) && !solid(c) && !post(c) && c.w < W * 0.85);
+    if (opt.debug) { opt.debug.xh = xh; opt.debug.ink = ink }
+    if (!parts.length) return [];
+
+    // join pieces into lines: same height band, close side by side
+    const par = parts.map((_, i) => i), find = i => { while (par[i] !== i) i = par[i] = par[par[i]]; return i };
+    const order = parts.map((_, i) => i).sort((a, b) => parts[a].x - parts[b].x);
+    for (let a = 0; a < order.length; a++) {
+      const A = parts[order[a]], ac = A.y + A.h / 2;
+      for (let b = a + 1; b < order.length; b++) {
+        const B = parts[order[b]];
+        if (B.x - (A.x + A.w) > xh * 1.6) break; // sorted by x: everything after is further right
+        const ov = Math.min(A.y + A.h, B.y + B.h) - Math.max(A.y, B.y), bc = B.y + B.h / 2;
+        if (ov > Math.min(A.h, B.h) * 0.35 || Math.abs(ac - bc) < xh * 0.7) par[find(order[a])] = find(order[b]);
+      }
+    }
+    const groups = new Map();
+    parts.forEach((c, i) => { const r = find(i); const g2 = groups.get(r) || []; g2.push(c); groups.set(r, g2) });
+    let lines = [...groups.values()].map(cs => {
+      const x0 = Math.min(...cs.map(c => c.x)), y0 = Math.min(...cs.map(c => c.y));
+      const x1 = Math.max(...cs.map(c => c.x + c.w)), y1 = Math.max(...cs.map(c => c.y + c.h));
+      return { x: x0, y: y0, w: x1 - x0, h: y1 - y0, ink: cs.reduce((s, c) => s + c.area, 0), n: cs.length };
+    }).filter(l => l.ink > xh * 3 && l.w > xh * 0.6)
+      // a lone thin stroke (a connector or arrow) is not writing
+      .filter(l => !(l.n <= 2 && l.ink / (l.w * l.h) < (l.n === 1 ? 0.1 : 0.06) && Math.max(l.w, l.h) > xh * 1.2))
+      // flat scraps left from a rubbed-out stroke
+      .filter(l => l.h >= xh * 0.55);
+
+    // a block two or more letters tall is several lines touching (descenders reaching the next line):
+    // cut it where the fewest ink pixels cross a row
+    const split = l => {
+      if (l.h < xh * 2.3) return [l];
+      const prof = new Float64Array(l.h);
+      for (let y = 0; y < l.h; y++) { let c = 0; const row = (l.y + y) * W; for (let x = l.x; x < l.x + l.w; x++) c += ink[row + x]; prof[y] = c }
+      const sm = prof.map((_, y) => { let s = 0, k = 0; for (let d = -3; d <= 3; d++) if (prof[y + d] !== undefined) { s += prof[y + d]; k++ } return s / k });
+      let best = -1, bv = 1e9; const lo = Math.round(xh * 0.8), hi = l.h - Math.round(xh * 0.8);
+      for (let y = lo; y < hi; y++) if (sm[y] < bv) { bv = sm[y]; best = y }
+      const peak = Math.max(...sm);
+      if (best < 0 || bv > peak * 0.35) return [l];
+      // both parts must look like lines of writing: wide, and each holding a fair share of the ink
+      let inkTop = 0, inkAll = 0; for (let y = 0; y < l.h; y++) { inkAll += prof[y]; if (y < best) inkTop += prof[y] }
+      if (inkTop < inkAll * 0.2 || inkTop > inkAll * 0.8) return [l];
+      const top = { x: l.x, y: l.y, w: l.w, h: best, ink: l.ink / 2, n: l.n }, bot = { x: l.x, y: l.y + best, w: l.w, h: l.h - best, ink: l.ink / 2, n: l.n };
+      const tight = b => { let x0 = b.x + b.w, x1 = b.x, y0 = b.y + b.h, y1 = b.y; for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) if (ink[y * W + x]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y } return x1 < x0 ? null : { ...b, x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 } };
+      const parts2 = [tight(top), tight(bot)].filter(Boolean);
+      if (parts2.length < 2 || parts2.some(b => b.w < l.w * 0.35 || b.h < xh * 0.7)) return [l];
+      return parts2.flatMap(split);
+    };
+    lines = lines.flatMap(split);
+
+    // a short piece floating just above or below a line (an i-dot, a t-bar, a descender cut off) joins it
+    lines.sort((a, b) => b.ink - a.ink);
+    const kept = [];
+    for (const l of lines) {
+      const host = kept.find(k => l.w < k.w * 0.5 && l.x >= k.x - xh && l.x + l.w <= k.x + k.w + xh && l.y + l.h > k.y - xh * 0.8 && l.y < k.y + k.h + xh * 0.8 && l.h < xh * 1.2);
+      if (host) { const x1 = Math.max(host.x + host.w, l.x + l.w), y1 = Math.max(host.y + host.h, l.y + l.h); host.x = Math.min(host.x, l.x); host.y = Math.min(host.y, l.y); host.w = x1 - host.x; host.h = y1 - host.y; host.ink += l.ink }
+      else kept.push(l);
+    }
+    // reading order: rows top to bottom (lines whose middles are within a letter height share a row), then left to right
+    kept.sort((a, b) => (a.y + a.h / 2) - (b.y + b.h / 2));
+    const rows = [];
+    for (const l of kept) { const r = rows.find(r => Math.abs(r.c - (l.y + l.h / 2)) < xh * 0.8); if (r) r.ls.push(l); else rows.push({ c: l.y + l.h / 2, ls: [l] }) }
+    const out = [];
+    rows.forEach(r => r.ls.sort((a, b) => a.x - b.x).forEach(l => out.push({ x: l.x, y: l.y, w: l.w, h: l.h })));
+    return out;
+  }
+  const api = { findLines };
+  if (typeof module === 'object' && module.exports) module.exports = api; else root.sparkinkLayout = api;
+})(typeof self !== 'undefined' ? self : this);

@@ -2,7 +2,7 @@
    - notebooks, settings and imported photos are kept on this device (IndexedDB), shared by both apps on this site;
    - downloads are saved by the browser;
    - the apps keep working offline once opened (service worker);
-   - reading handwriting is optional: free on this device with Tesseract (no key, nothing sent), or with the person's own
+   - reading handwriting is optional: free on this device with a handwriting model (no key, nothing sent), or with the person's own
      API key for Anthropic, OpenCode Zen or Hermes, kept only on this device.
    It provides the small window.claude interface the apps were written against. */
 (function () {
@@ -11,7 +11,7 @@
   const KEY = 'inkdesk.apiKey', PKEY = 'inkdesk.provider', MKEY = 'inkdesk.model';
   // Who reads the handwriting, with the person's own key. OpenCode Zen and Nous Research speak the OpenAI chat format.
   const PROVIDERS = {
-    tesseract: { name: 'On this device: Tesseract (free, no key)', short: 'On device', vision: true, local: true },
+    device: { name: 'On this device (free, no key)', short: 'On device', vision: true, local: true },
     anthropic: { name: 'Anthropic (Claude)', short: 'Claude', vision: true, keyHint: 'sk-ant-…', where: 'console.anthropic.com' },
     opencode: { name: 'OpenCode Zen', short: 'OpenCode', vision: true, url: 'https://opencode.ai/zen/v1/chat/completions', keyHint: 'OpenCode Zen API key', where: 'opencode.ai/zen', model: '',
       modelHint: 'Model ID from opencode.ai/zen. Pick one that can read images.' },
@@ -19,7 +19,7 @@
       modelHint: 'Hermes model ID, for example Hermes-4-70B or Hermes-4-405B.' }
   };
   // With no choice saved, the free on-device reader is used; a key saved before readers could be chosen is Anthropic's
-  const provider = () => PROVIDERS[localStorage.getItem(PKEY)] ? localStorage.getItem(PKEY) : localStorage.getItem(KEY) ? 'anthropic' : 'tesseract';
+  const provider = () => PROVIDERS[localStorage.getItem(PKEY)] ? localStorage.getItem(PKEY) : localStorage.getItem(KEY) ? 'anthropic' : 'device';
   const modelFor = id => (id === 'anthropic' ? '' : (localStorage.getItem(MKEY) || PROVIDERS[id].model || '')).trim();
   const DB_NAME = 'inkdesk', STORES = ['docs', 'blobs'];
   let dbp;
@@ -88,50 +88,69 @@
     }
   };
 
-  /* ---- reading on this device with Tesseract: free, offline once downloaded, nothing leaves the device ----
-     Files are served from ocr/ on this site (about 7 MB, fetched the first time and then kept offline). */
-  const OCR = new URL('ocr/', BASE).href;
-  let ocrP = null;
-  const loadScript = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('load ' + src)); document.head.appendChild(s) });
-  function ocrWorker() {
-    return ocrP || (ocrP = (async () => {
-      if (!window.Tesseract) await loadScript(OCR + 'tesseract.min.js');
-      // 1 = the LSTM (neural) engine only, the most accurate one
-      return window.Tesseract.createWorker('eng', 1, { workerPath: OCR + 'worker.min.js', corePath: OCR, langPath: OCR, workerBlobURL: false, gzip: true });
-    })().catch(e => { ocrP = null; throw { code: 'unavailable', message: 'The on-device reader could not start. Open the app once while online so it can download.' } }));
+  /* ---- reading on this device: free, offline once downloaded, nothing leaves the device ----
+     A handwriting model (TrOCR) runs in a worker from reader/ on this site: it finds each line of writing on the page and
+     reads it. The files (about 95 MB) are fetched the first time and then kept offline. */
+  const READER = new URL('reader/', BASE).href, LOCAL = 'device';
+  let hw = null, hwReady = null, hwSeq = 0;
+  const hwWaits = {};
+  const hwDown = () => ({ code: 'unavailable', message: 'The on-device reader could not start. Open the app once while online so it can download (about 95 MB), or use a browser from the last few years.' });
+  function hwCall(msg, onPart) {
+    const id = ++hwSeq;
+    return new Promise((res, rej) => {
+      hwWaits[id] = d => {
+        if (d.error) { delete hwWaits[id]; if (d.error !== 'cancelled') console.warn('On-device reader:', d.error); rej(d.error === 'cancelled' ? { code: 'cancelled' } : hwDown()) }
+        else if (d.done) { delete hwWaits[id]; res() }
+        else onPart && onPart(d);
+      };
+      hw.postMessage(Object.assign({ id }, msg), msg.g ? [msg.g.buffer] : []);
+    });
   }
-  // Clean an image for reading: grey, light page with dark ink (dark pages are flipped), faint ruled lines dropped
-  async function ocrImage(blob) {
-    const bm = await createImageBitmap(blob), k = Math.min(1, 2400 / Math.max(bm.width, bm.height)), w = Math.round(bm.width * k), h = Math.round(bm.height * k);
-    const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(bm, 0, 0, w, h);
-    const im = g.getImageData(0, 0, w, h), d = im.data; let sum = 0;
-    for (let i = 0; i < d.length; i += 4) { const y = .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2]; d[i] = y; sum += y }
-    const mean = sum / (d.length / 4), flip = mean < 110, cut = flip ? 255 - mean * .6 : mean * .72;
-    for (let i = 0; i < d.length; i += 4) { let y = d[i]; if (flip) y = 255 - y; const v = y < cut ? 0 : 255; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255 }
-    g.putImageData(im, 0, 0);
-    return c;
+  function hwReader() {
+    return hwReady || (hwReady = new Promise((res, rej) => {
+      try { hw = new Worker(READER + 'worker.js', { type: 'module' }) } catch (e) { rej(hwDown()); return }
+      hw.onmessage = e => { const f = hwWaits[e.data.id]; f && f(e.data) };
+      // a worker that fails to start (no module workers, files missing offline) ends every wait
+      hw.onerror = e => { e.preventDefault && e.preventDefault(); Object.keys(hwWaits).forEach(k => hwWaits[k]({ error: 'start' })) };
+      hwCall({ type: 'load' }).then(res, rej);
+    }).catch(e => { hwReady = null; if (hw) hw.terminate(); hw = null; throw e }));
+  }
+  // A page as greyscale, light paper with dark ink (dark pages are flipped), at most 2400 px on its longer side
+  async function greyPage(blob) {
+    const bm = await createImageBitmap(blob), k = Math.min(1, 2400 / Math.max(bm.width, bm.height)), W = Math.max(1, Math.round(bm.width * k)), H = Math.max(1, Math.round(bm.height * k));
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.drawImage(bm, 0, 0, W, H);
+    const d = x.getImageData(0, 0, W, H).data, g = new Uint8Array(W * H); let sum = 0;
+    for (let i = 0, j = 0; j < g.length; i += 4, j++) { g[j] = .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2]; sum += g[j] }
+    if (sum / g.length < 110) for (let j = 0; j < g.length; j++) g[j] = 255 - g[j];
+    return { g, W, H };
   }
   async function sampleLocal(prompt, o) {
     const imgs = o.images || [];
     if (!imgs.length) throw { code: 'invalid_argument', message: 'The on-device reader only reads handwriting. Choose a reader with a key to tidy text.' };
-    // The handwriting test asks for a profile of the writer: Tesseract cannot learn one, so it says so and the test still scores it
-    if (/Write a short profile/.test(prompt)) return { text: '- Read on this device by Tesseract, which reads every writer the same way and cannot learn letter shapes.', truncated: false };
-    const w = await ocrWorker(), marks = /\{\{best guess/.test(prompt), paged = imgs.length > 1 && /=== Page/.test(prompt), out = [];
+    // The handwriting test asks for a profile of the writer: this reader cannot learn one, so it says so and the test still scores it
+    if (/Write a short profile/.test(prompt)) return { text: '- Read on this device by a handwriting model that reads every writer the same way and cannot learn letter shapes.', truncated: false };
+    await hwReader();
+    const paged = imgs.length > 1 && /=== Page/.test(prompt), out = [];
     for (let n = 0; n < imgs.length; n++) {
       if (o.signal && o.signal.aborted) throw { code: 'cancelled' };
-      const { data } = await w.recognize(await ocrImage(imgs[n]), {}, { text: true, blocks: true });
-      const lines = [];
-      (data.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => { (p.lines || []).forEach(l => {
-        const t = (l.words || []).filter(x => x.text.trim() && !(x.confidence < 20 && x.text.length < 2)).map(x => marks && x.confidence < 60 ? '{{' + x.text + '}}' : x.text).join(' ');
-        if (t.trim()) lines.push(t);
-      }); lines.push('') }));
-      let t = lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
-      if (!lines.length && data.text) t = data.text.trim();
+      const page = await greyPage(imgs[n]), lines = [];
+      let last = null;
+      const show = () => { const t = lines.join('\n').replace(/\n{3,}/g, '\n\n').trim(); o.onText && o.onText({ text: out.concat(paged ? '=== Page ' + (n + 1) + ' ===\n' + t : t).join('\n\n') }); return t };
+      const runId = hwSeq + 1, run = hwCall({ type: 'page', g: page.g, W: page.W, H: page.H }, d => {
+        if (d.text == null || !/[\p{L}\p{N}]/u.test(d.text)) return;
+        // a wide gap above a line starts a new paragraph
+        if (last && d.box.y - (last.y + last.h) > last.h * 1.2) lines.push('');
+        last = d.box; lines.push(d.text); show();
+      });
+      const stop = () => hw && hw.postMessage({ type: 'cancel', of: runId });
+      if (o.signal) o.signal.addEventListener('abort', stop, { once: true });
+      try { await run } finally { if (o.signal) o.signal.removeEventListener('abort', stop) }
+      const t = show();
       out.push(paged ? '=== Page ' + (n + 1) + ' ===\n' + t : t);
-      o.onText && o.onText({ text: out.join('\n\n') });
     }
     const text = out.join('\n\n').trim();
-    return { text: text || (/NO_TEXT/.test(prompt) ? 'NO_TEXT' : ''), truncated: false };
+    return { text: text.replace(/=== Page \d+ ===\s*/g, '').trim() ? text : (/NO_TEXT/.test(prompt) ? 'NO_TEXT' : ''), truncated: false };
   }
 
   /* ---- reading with Claude, through the person's own API key (optional) ---- */
@@ -198,7 +217,7 @@
   }
   async function sample(prompt, o = {}) {
     const id = provider();
-    if (id === 'tesseract') return sampleLocal(prompt, o);
+    if (id === LOCAL) return sampleLocal(prompt, o);
     const key = localStorage.getItem(KEY);
     if (!key) throw { code: 'unavailable', message: 'No API key' };
     if (id !== 'anthropic') return sampleChat(id, key, prompt, o);
@@ -233,18 +252,18 @@
   }
   // A reader that cannot see images turns off typing up handwriting; typed notes can still be tidied
   sample.limits = async () => ({ images: PROVIDERS[provider()].vision ? { maxCount: 20 } : null });
-  sample.imagesOnly = provider() === 'tesseract';
+  sample.imagesOnly = provider() === LOCAL;
   sample.json = async (p, o) => { const r = await sample(p, o); return JSON.parse((r.text.match(/\{[\s\S]*\}/) || ['{}'])[0]) };
 
   window.claude = {
     standalone: true,
-    onDevice: () => provider() === 'tesseract',
+    onDevice: () => provider() === LOCAL,
     use: async n => {
       if (n === 'db') { await ready; return db }
       if (n === 'user') return user;
       if (n === 'assets') { await ready; return assets }
       if (n === 'downloads') return downloads;
-      if (n === 'sample') return provider() === 'tesseract' || localStorage.getItem(KEY) ? sample : null;
+      if (n === 'sample') return provider() === LOCAL || localStorage.getItem(KEY) ? sample : null;
       return null;
     }
   };
@@ -268,7 +287,7 @@
     const d = document.createElement('dialog'); d.id = 'sa-dlg';
     d.innerHTML = `<h2>Reading handwriting</h2>
 <p>Everything else works on its own, on this device: notebooks, notes, agendas, imports and downloads. Nothing is sent anywhere.</p>
-<p><b>Free, on this device (the default):</b> Tesseract. It reads pages here, works offline after a one-time download, and sends nothing anywhere. It reads neat, separate letters well and joined-up writing poorly. On iPad you can also write with Apple Pencil straight into any text box (Scribble).</p>
+<p><b>Free, on this device (the default):</b> a handwriting model that reads pages here, line by line. It works offline after a one-time download and sends nothing anywhere. It reads clear writing well; messy or crowded pages come out rougher. On iPad you can also write with Apple Pencil straight into any text box (Scribble).</p>
 <p><b>Better reading of messy writing, photos and PDFs:</b> add your own API key from one of the services. Pages you convert are sent to that service with your key and billed to your account there. The key is kept only in this browser.</p>
 <label class="f">Reader<select id="sa-prov">${Object.keys(PROVIDERS).map(id => `<option value="${id}"${id === cur ? ' selected' : ''}>${PROVIDERS[id].name}</option>`).join('')}</select></label>
 <p class="h" id="sa-pinfo"></p>
@@ -282,7 +301,7 @@
     k.value = localStorage.getItem(KEY) ? '••••••••••••' : '';
     const show = () => {
       const P = PROVIDERS[sel.value]; k.placeholder = P.keyHint || ''; mrow.hidden = sel.value === 'anthropic' || !!P.local; krow.hidden = !!P.local;
-      if (P.local) { info.textContent = 'Free and private: pages are read on this device and never sent. The first use downloads the reader (about 7 MB); after that it works offline. Best with neat print; joined-up writing comes out rough, with unsure words marked for you to check.'; return }
+      if (P.local) { info.textContent = 'Free and private: pages are read on this device and never sent. The first use downloads the reader (about 95 MB, best on Wi-Fi); after that it works offline. Reads clear handwriting line by line; check names and crowded parts.'; return }
       m.value = sel.value === cur ? modelFor(sel.value) : (P.model || ''); m.placeholder = sel.value === 'nous' ? 'Hermes-4-70B' : 'Model ID';
       info.textContent = (P.vision ? 'Reads handwriting, photos and PDFs.' : 'Hermes models read text only, so they cannot type up handwriting. They can tidy typed notes into an agenda.') + ' Get a key at ' + P.where + '.' +
         (sel.value === 'anthropic' ? '' : ' ' + (P.modelHint || ''));
@@ -294,8 +313,8 @@
     d.querySelector('#sa-save').onclick = async () => {
       const id = sel.value, v = k.value.trim(), keep = /^•+$/.test(v) && id === cur;
       if (PROVIDERS[id].local) {
-        const btn = d.querySelector('#sa-save'); btn.disabled = true; notice('Downloading the on-device reader (about 7 MB)…');
-        try { await ocrWorker() } catch (e) { btn.disabled = false; notice(e.message); return }
+        const btn = d.querySelector('#sa-save'); btn.disabled = true; notice('Downloading the on-device reader (about 95 MB)…');
+        try { await hwReader() } catch (e) { btn.disabled = false; notice(e.message); return }
         localStorage.removeItem(KEY); localStorage.removeItem(MKEY); localStorage.setItem(PKEY, id); location.reload(); return;
       }
       if (!v || (/^•+$/.test(v) && !keep)) { notice('Paste your ' + PROVIDERS[id].name + ' API key.'); return }

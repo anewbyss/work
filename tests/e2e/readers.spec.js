@@ -14,7 +14,7 @@ test('Reader settings offers Anthropic, OpenCode and Hermes, and saves the choic
   await page.goto('ink-to-text/');
   await page.locator('#sa-btn').click();
   const sel = page.locator('#sa-prov');
-  await expect(sel.locator('option')).toHaveText(['On this device: Tesseract (free, no key)', 'Anthropic (Claude)', 'OpenCode Zen', 'Hermes (Nous Research)']);
+  await expect(sel.locator('option')).toHaveText(['On this device (free, no key)', 'Anthropic (Claude)', 'OpenCode Zen', 'Hermes (Nous Research)']);
   await expect(page.locator('#sa-mrow')).toBeHidden();
   await sel.selectOption('nous');
   await expect(page.locator('#sa-model')).toHaveValue('Hermes-4-70B');

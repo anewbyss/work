@@ -37,7 +37,7 @@ test('without an API key, the free on-device reader is ready to type up', async 
   await expect(page.locator('#sa-btn')).toHaveText('Reader: On device');
   await expect(page.locator('#iGo')).toBeEnabled();
   await page.locator('#sa-btn').click();
-  await expect(page.locator('#sa-prov')).toHaveValue('tesseract');
+  await expect(page.locator('#sa-prov')).toHaveValue('device');
   await expect(page.locator('#sa-krow')).toBeHidden();
   await expect(page.locator('#sa-del')).toBeHidden();
 });
