@@ -35,6 +35,7 @@ test('OpenCode Zen types up a page through the OpenAI-style API', async ({ page 
   await quietNetwork(page);
   const calls = await chatStandIn(page, 'opencode.ai', 'Shopping list\n| Item | Qty |\n|---|---|\n| Eggs | 12 |');
   await page.goto('ink-to-text/');
+  await expect(page.locator('#icv')).toBeVisible();
   await choose(page, 'opencode', 'some-vision-model');
   await page.reload();
   await expect(page.locator('#sa-btn')).toHaveText('Reader: OpenCode');
@@ -54,6 +55,7 @@ test('Hermes cannot see images: typing up is off and says why, and the agenda ca
   await quietNetwork(page);
   const calls = await chatStandIn(page, 'inference-api.nousresearch.com', JSON.stringify({ title: 'Tidy sync', goal: '', items: [{ title: 'Budget', minutes: 10, type: 'decide' }], actions: [] }));
   await page.goto('ink-to-text/');
+  await expect(page.locator('#icv')).toBeVisible();
   await choose(page, 'nous', '');
   await page.reload();
   await expect(page.locator('#sa-btn')).toHaveText('Reader: Hermes');

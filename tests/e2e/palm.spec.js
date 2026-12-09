@@ -114,10 +114,12 @@ for (const [pen, buttons] of [['eraser end (Wacom, Surface)', 32], ['side button
     const empty = await ink('#icv');
     await contact(page, '#icv', { type: 'pen', id: 33, from: [0.2, 0.3], to: [0.6, 0.3] });
     await page.waitForTimeout(150);
-    expect(await ink('#icv')).toBeGreaterThan(empty);
+    const drawn = await ink('#icv');
+    expect(drawn - empty).toBeGreaterThan(100);
     await contact(page, '#icv', { type: 'pen', id: 34, from: [0.4, 0.15], to: [0.4, 0.45], steps: 30, buttons });
     await page.waitForTimeout(150);
-    expect(await ink('#icv')).toBe(empty);
+    // the stroke is gone: what is left is the empty page, give or take the eraser's ring over the ruled lines
+    expect(Math.abs(await ink('#icv') - empty)).toBeLessThan((drawn - empty) / 4);
     errors.assert();
   });
 }

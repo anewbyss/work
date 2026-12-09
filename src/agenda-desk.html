@@ -768,7 +768,7 @@ function paint(c,st,col,from){c.strokeStyle=c.fillStyle=col;c.lineCap=c.lineJoin
   for(let i=Math.max(1,from||1);i<p.length;i++){c.lineWidth=st.w*(.6+p[i][2]*.8);c.beginPath();c.moveTo(p[i-1][0],p[i-1][1]);c.lineTo(p[i][0],p[i][1]);c.stroke()}}
 function redraw(){cx.save();cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,cv.width,cv.height);cx.restore();const col=getComputedStyle(cv).color;strokes.forEach(s=>paint(cx,s,col))}
 function fitPad(){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;if(!r.width)return;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);cx.setTransform(d,0,0,d,0,0);redraw()}
-const padRO=new ResizeObserver(fitPad);padRO.observe(cv);
+let padRaf=0;const padRO=new ResizeObserver(()=>{cancelAnimationFrame(padRaf);padRaf=requestAnimationFrame(fitPad)});padRO.observe(cv);
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',redraw);
 new MutationObserver(redraw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 const pt=e=>{const r=cv.getBoundingClientRect();return[Math.round((e.clientX-r.left)*10)/10,Math.round((e.clientY-r.top)*10)/10,e.pointerType!=='mouse'&&e.pressure?e.pressure:.5]};

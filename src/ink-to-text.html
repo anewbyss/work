@@ -450,7 +450,7 @@ function iDraw(){if(!CUR)return;ig.setTransform(1,0,0,1,0,0);ig.clearRect(0,0,ic
   drawPage(ig,pg(),{paper:paperCol(),line:lineCol(),px:1/(isc*V.z*dpr())*1.2,ink:inkCol()});queue()}
 function iFit(){const r=icv.getBoundingClientRect(),d=dpr();if(!r.width||!r.height)return;const first=!sized;sized=true;
   icv.width=iov.width=Math.round(r.width*d);icv.height=iov.height=Math.round(r.height*d);isc=r.width/1000;if(first||!CUR)fit(fitMode);else{clampV();iDraw()}}
-const fitRO=new ResizeObserver(()=>iFit());fitRO.observe(icv);
+let fitRaf=0;const fitRO=new ResizeObserver(()=>{cancelAnimationFrame(fitRaf);fitRaf=requestAnimationFrame(iFit)});fitRO.observe(icv);
 new MutationObserver(()=>{iDraw();renderThumbs()}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{iDraw();renderThumbs()});
 $('#zIn').onclick=()=>{zoomAt(500,icv.clientHeight/isc/2,1.25);iDraw()};

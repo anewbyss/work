@@ -41,6 +41,7 @@ test('Tesseract reads a page on this device, marking words it is unsure of', asy
   const outside = [];
   page.on('request', (r) => { const u = new URL(r.url()); if (u.hostname !== 'localhost' && !/fonts\./.test(u.hostname)) outside.push(r.url()) });
   await page.goto('ink-to-text/');
+  await expect(page.locator('#icv')).toBeVisible();
   await onDevice(page);
   await page.reload();
   const text = await readPicture(page, ['Buy milk and eggs', 'Call Sam on Friday'], 'Mark a word as {{best guess|alternative}}. NO_TEXT');
@@ -54,6 +55,7 @@ test('Tesseract reads a page on this device, marking words it is unsure of', asy
 test('A blank page reads as NO_TEXT, and the agenda hides Refine (Tesseract cannot tidy text)', async ({ page }) => {
   await quietNetwork(page);
   await page.goto('agenda-desk/');
+  await expect(page.locator('#sa-btn')).toBeVisible();
   await onDevice(page);
   await page.reload();
   expect(await readPicture(page, [], 'If there is no handwriting, return exactly NO_TEXT')).toBe('NO_TEXT');
