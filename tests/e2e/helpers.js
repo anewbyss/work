@@ -4,14 +4,18 @@ import { expect } from '@playwright/test';
 export async function quietNetwork(page, reply = 'Typed text') {
   await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ status: 200, body: '' }));
   const calls = [];
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'POST, OPTIONS',
+    'access-control-allow-headers': 'content-type, x-api-key, anthropic-version, anthropic-beta, anthropic-dangerous-direct-browser-access' };
   await page.route('https://api.anthropic.com/**', async (r) => {
     const q = r.request();
+    // Safari and Firefox ask first (CORS preflight); the real API answers this, so the stand-in must too
+    if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
     calls.push({ headers: q.headers(), body: JSON.parse(q.postData() || '{}') });
     const ev = (o) => `event: ${o.type}\ndata: ${JSON.stringify(o)}\n\n`;
     const text = typeof reply === 'function' ? reply(calls.at(-1)) : reply;
     await r.fulfill({
       status: 200,
-      headers: { 'content-type': 'text/event-stream', 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' },
+      headers: { 'content-type': 'text/event-stream', ...cors },
       body: ev({ type: 'message_start', message: { id: 'm', type: 'message' } }) +
         ev({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text } }) +
         ev({ type: 'message_delta', delta: { stop_reason: 'end_turn' } }) + ev({ type: 'message_stop' }),
@@ -24,6 +28,7 @@ export async function quietNetwork(page, reply = 'Typed text') {
 export function watchErrors(page) {
   const errs = [];
   page.on('pageerror', (e) => errs.push(e.message));
+  if (process.env.CI) page.on('console', (m) => console.log(`[${m.type()}] ${m.text()}`));
   page.on('console', (m) => { if (m.type() === 'error' && !/fonts|favicon|Failed to load resource/.test(m.text())) errs.push(m.text()); });
   return { errs, assert: () => expect(errs, errs.join('\n')).toEqual([]) };
 }

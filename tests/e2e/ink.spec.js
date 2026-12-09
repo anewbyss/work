@@ -60,7 +60,9 @@ test('with a key, a page is typed up and a drawn table comes through', async ({ 
 });
 
 test('opens with no connection once it has been visited', async ({ page, context, browserName }) => {
-  test.skip(browserName === 'webkit', 'Playwright WebKit does not run service workers offline reliably');
+  // Playwright can only simulate going offline under a service worker in Chromium; the next test covers
+  // the other browsers by checking that every app file is saved for offline use.
+  test.skip(browserName !== 'chromium', 'Playwright cannot simulate offline with a service worker in this browser');
   await quietNetwork(page);
   await page.goto('ink-to-text/');
   await page.evaluate(() => navigator.serviceWorker.ready);
@@ -72,4 +74,18 @@ test('opens with no connection once it has been visited', async ({ page, context
   await page.goto('agenda-desk/');
   await expect(page).toHaveTitle(/SparkInk Agenda/);
   await context.setOffline(false);
+});
+
+test('every app file is saved for offline use', async ({ page }) => {
+  await quietNetwork(page);
+  await page.goto('ink-to-text/');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  const missing = await page.evaluate(async () => {
+    const need = ['./', 'index.html', 'standalone.js', 'licence.js', 'licence-config.js', 'icon.svg', 'mascot.svg', 'manifest.webmanifest',
+      'agenda-desk/index.html', 'agenda-desk/ink.html', 'ink-to-text/index.html'];
+    const out = [];
+    for (const f of need) if (!(await caches.match(new URL('../' + f, location.href).href))) out.push(f);
+    return out;
+  });
+  expect(missing).toEqual([]);
 });

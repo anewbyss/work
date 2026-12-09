@@ -49,15 +49,17 @@
   /* ---- imported photos: kept as blobs, shown through object URLs ---- */
   const urls = new Map();
   window.__blobUrl = id => urls.get(id) || ('_blob/' + id);
+  // Photos are stored as bytes, not Blobs: Safari in Private Browsing cannot put Blobs in IndexedDB.
+  const asBlob = v => v instanceof Blob ? v : new Blob([v.data], { type: v.type || 'application/octet-stream' });
   const ready = (async () => {
     try {
       const [keys, vals] = await tx('blobs', 'readonly', s => Promise.all([req(s.getAllKeys()), req(s.getAll())]));
-      keys.forEach((k, i) => urls.set(k, URL.createObjectURL(vals[i])));
+      keys.forEach((k, i) => urls.set(k, URL.createObjectURL(asBlob(vals[i]))));
     } catch (e) { console.warn('Storage is not available here', e) }
   })();
   const rid = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
   const assets = {
-    upload: async (blob, o) => { const id = rid(), b = new Blob([blob], { type: (o && o.type) || blob.type || 'application/octet-stream' }); await tx('blobs', 'readwrite', s => req(s.put(b, id))); const url = URL.createObjectURL(b); urls.set(id, url); return { id, url, sizeBytes: b.size, contentType: b.type } },
+    upload: async (blob, o) => { const id = rid(), b = new Blob([blob], { type: (o && o.type) || blob.type || 'application/octet-stream' }), data = await b.arrayBuffer(); await tx('blobs', 'readwrite', s => req(s.put({ type: b.type, data }, id))); const url = URL.createObjectURL(b); urls.set(id, url); return { id, url, sizeBytes: b.size, contentType: b.type } },
     list: async () => [...urls.keys()].map(id => ({ id })),
     delete: async r => { const id = r && r.id || r; await tx('blobs', 'readwrite', s => req(s.delete(id))); const u = urls.get(id); if (u) URL.revokeObjectURL(u); urls.delete(id) }
   };
