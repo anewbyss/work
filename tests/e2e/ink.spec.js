@@ -39,24 +39,29 @@ test('without an API key, typing up is off and says how to turn it on', async ({
   await expect(page.locator('#sa-btn')).toHaveText('Reader settings');
 });
 
-test('with a key, a page is typed up and a drawn table comes through', async ({ page }) => {
-  const errors = watchErrors(page);
-  const calls = await quietNetwork(page, 'Shopping list\n| Item | Qty |\n|---|---|\n| Eggs | 12 |');
-  await page.goto('ink-to-text/');
-  await page.evaluate(() => localStorage.setItem('inkdesk.apiKey', 'sk-ant-test'));
-  await page.reload();
-  await expect(page.locator('#sa-btn')).toHaveText('Reader: on');
-  await scribble(page, '#icv');
-  await page.click('#iGo');
-  await expect(page.locator('#iOut')).toHaveValue(/\| Eggs \| 12 \|/);
-  await expect(page.locator('#iMsg')).toContainText('1 table');
-  await expect(page.locator('#iStruct table td')).toHaveCount(2);
-  expect(calls).toHaveLength(1);
-  expect(calls[0].headers['anthropic-dangerous-direct-browser-access']).toBe('true');
-  expect(calls[0].headers['x-api-key']).toBe('sk-ant-test');
-  expect(calls[0].body.model).toBe('claude-opus-5-5');
-  expect(calls[0].body.messages[0].content.some((c) => c.type === 'image')).toBe(true);
-  errors.assert();
+test.describe('typing up', () => {
+  // With a service worker in control, Safari's requests bypass the test's stand-in API and reach the real one
+  test.use({ serviceWorkers: 'block' });
+
+  test('with a key, a page is typed up and a drawn table comes through', async ({ page }) => {
+    const errors = watchErrors(page);
+    const calls = await quietNetwork(page, 'Shopping list\n| Item | Qty |\n|---|---|\n| Eggs | 12 |');
+    await page.goto('ink-to-text/');
+    await page.evaluate(() => localStorage.setItem('inkdesk.apiKey', 'sk-ant-test'));
+    await page.reload();
+    await expect(page.locator('#sa-btn')).toHaveText('Reader: on');
+    await scribble(page, '#icv');
+    await page.click('#iGo');
+    await expect(page.locator('#iOut')).toHaveValue(/\| Eggs \| 12 \|/);
+    await expect(page.locator('#iMsg')).toContainText('1 table');
+    await expect(page.locator('#iStruct table td')).toHaveCount(2);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].headers['anthropic-dangerous-direct-browser-access']).toBe('true');
+    expect(calls[0].headers['x-api-key']).toBe('sk-ant-test');
+    expect(calls[0].body.model).toBe('claude-opus-5-5');
+    expect(calls[0].body.messages[0].content.some((c) => c.type === 'image')).toBe(true);
+    errors.assert();
+  });
 });
 
 test('opens with no connection once it has been visited', async ({ page, context, browserName }) => {
