@@ -47,6 +47,8 @@ test.describe('typing up', () => {
     const errors = watchErrors(page);
     const calls = await quietNetwork(page, 'Shopping list\n| Item | Qty |\n|---|---|\n| Eggs | 12 |');
     await page.goto('ink-to-text/');
+    // let the app finish starting before reloading (Safari cancels a reload that lands mid-startup)
+    await expect(page.locator('#icv')).toBeVisible();
     await page.evaluate(() => localStorage.setItem('inkdesk.apiKey', 'sk-ant-test'));
     await page.reload();
     await expect(page.locator('#sa-btn')).toHaveText('Reader: Claude');
