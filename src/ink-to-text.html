@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SparkInk Notes</title>
-<meta name="claude:search" content="A handwriting notebook for iPad and Apple Pencil that Claude types up. Keep a shelf of notebooks with pages, paper styles, coloured pens, highlighter, eraser and lasso, with pinch zoom and finger scrolling. A handwriting test learns your letter shapes to read you better, and it keeps working offline once open. Import photos and PDFs as pages to write on, and download the notebook as a PDF or Word document, or copy it into Google Docs. Claude converts the ink and imported pages to typed text or Markdown notes, flags unsure words, and makes notes searchable. Like a digital paper notebook or handwriting recognition app.">
+<meta name="claude:search" content="A handwriting notebook for tablets and pens (iPad and Apple Pencil, Android and S Pen, Wacom and other styluses) that Claude types up. Keep a shelf of notebooks with pages, paper styles, coloured pens, highlighter, eraser and lasso, with pinch zoom and finger scrolling. A handwriting test learns your letter shapes to read you better, and it keeps working offline once open. Import photos and PDFs as pages to write on, and download the notebook as a PDF or Word document, or copy it into Google Docs. Claude converts the ink and imported pages to typed text or Markdown notes, flags unsure words, and makes notes searchable. Like a digital paper notebook or handwriting recognition app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Fredoka:wght@500;600&display=swap" rel="stylesheet">
@@ -228,8 +228,8 @@ textarea,select,input:not([type=checkbox]):not([type=radio]):not([type=range]){b
         <label>Steadiness<select id="iSteady"><option value="raw">Raw: exact</option><option value="light">Light</option><option value="medium">Medium</option><option value="strong">Strong: shaky hand</option></select></label>
         <label>Push<select id="iPushSel"><option value="natural">Natural</option><option value="light">Light touch</option><option value="firm">Firm hand</option><option value="off">Off: even line</option></select></label>
         <div class="mw full"><span>Push now</span><span class="meter"><i id="iMeter"></i></span><small id="iPsrc">Write to test</small></div>
-        <label class="chk full"><input type="checkbox" id="iFinger"> Fingers write until an Apple Pencil is used. Tick again to let fingers write after using a Pencil.</label>
-        <p class="hint full">With a Pencil, fingers scroll and pinch to zoom. Two-finger tap undoes, three-finger tap redoes.</p>
+        <label class="chk full"><input type="checkbox" id="iFinger"> Fingers write until a pen is used (Apple Pencil, S Pen, Wacom, Surface Pen or any active stylus). Tick again to let fingers write after using a pen.</label>
+        <p class="hint full">With a pen, fingers scroll and pinch to zoom. The pen's eraser end or side button erases. Two-finger tap undoes, three-finger tap redoes.</p>
         <div class="full"><div class="row"><button class="btn q sm" type="button" id="iCal">Calibrate placement</button><button class="btn q sm" type="button" id="iCalR">Reset</button></div><p class="hint" id="iCalTxt" style="margin-top:6px"></p></div>
       </div>
     </details>
@@ -572,11 +572,12 @@ function frame(){raf=0;clearOv();if(!CUR)return;if(calib){drawTarget();return}se
     const r=set.tool==='erase'?(8+set.size*2)/V.z:set.tool==='hl'?set.size*2.5:Math.max(1.5,set.size*.6);og.arc(hov[0],hov[1],r,0,7);
     if(set.tool==='pen'){og.fillStyle=INK[set.ink]||ink;og.fill()}else og.stroke();og.globalAlpha=1}
   $('#iMeter').style.width=Math.round(Math.min(1,meterP)*100)+'%';
-  $('#iPsrc').textContent=meterP?(meterReal?'Pencil pressure ':'From speed ')+Math.round(meterP*100)+'%':'Write to test'}
+  $('#iPsrc').textContent=meterP?(meterReal?'Pen pressure ':'From speed ')+Math.round(meterP*100)+'%':'Write to test'}
 function eraseAt(p){const r=(8+set.size*2)/V.z,s=pg().s,n=s.length;
   const segD=(a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy;let t=L?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L:0;t=Math.max(0,Math.min(1,t));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)};
   pg().s=s.filter(st=>{const rr=st.k==='h'?r+st.w/2:r;return!st.p.some((q,i)=>i?segD(st.p[i-1],q)<rr:Math.hypot(p[0]-q[0],p[1]-q[1])<rr)});if(pg().s.length!==n)iDraw()}
 function cancelStroke(){if(pushed){const u=U.pop();if(u&&u.pid===pg().id)pg().s=JSON.parse(u.s)}pushed=false;iSt=null;iEr=false;lasso=null;drag=null;actId=null;actType=null;clearOv();iDraw()}
+icv.addEventListener('contextmenu',e=>e.preventDefault());
 icv.addEventListener('pointerdown',e=>{if(!CUR)return;
   if(calib){e.preventDefault();calibTap(e);return}
   rect=icv.getBoundingClientRect();if($('#hs').open)$('#hs').open=false;
@@ -594,7 +595,7 @@ icv.addEventListener('pointerdown',e=>{if(!CUR)return;
   clearTimeout(autoT);if(iCtl&&iAutoRun)iCtl.abort();
   if(set.tool==='lasso'){const p=pagePt(e);if(sel&&inBox(p,sel.box,16/V.z)){iPush();drag=p}else{sel=null;$('#selbar').hidden=true;lasso=[p]}queue();return}
   iPush();
-  if(set.tool==='erase'||(e.buttons&32)){iEr=true;eraseAt(pagePt(e))}
+  if(set.tool==='erase'||(e.buttons&32)||(e.pointerType==='pen'&&(e.buttons&2))){iEr=true;eraseAt(pagePt(e))}
   else{const h=set.tool==='hl';iSt={k:h?'h':'p',c:h?set.hl:set.ink,w:h?set.size*5:set.size,p:[ptOf(e)]};pg().s.push(iSt);$('#iPh').hidden=true}
   queue()});
 function onGesture(e){const t=touches.get(e.pointerId);if(!t)return;t.x=e.clientX;t.y=e.clientY;if(tap&&Math.hypot(t.x-t.x0,t.y-t.y0)>10)tap.moved=true;

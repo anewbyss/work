@@ -2,16 +2,16 @@ import { test, expect } from '@playwright/test';
 import { quietNetwork, watchErrors } from './helpers.js';
 
 // Sends pointer events the way an iPad does: pointerType 'pen' for Apple Pencil, 'touch' for a hand.
-async function contact(page, sel, { type, id, from, to, size = 10, steps = 8, lift = true }) {
-  await page.evaluate(({ sel, type, id, from, to, size, steps, lift }) => {
+async function contact(page, sel, { type, id, from, to, size = 10, steps = 8, lift = true, buttons = 1 }) {
+  await page.evaluate(({ sel, type, id, from, to, size, steps, lift, buttons }) => {
     const el = document.querySelector(sel), r = el.getBoundingClientRect();
     const at = (f) => ({ clientX: r.left + r.width * f[0], clientY: r.top + r.height * f[1] });
     const send = (name, f) => el.dispatchEvent(new PointerEvent(name, { bubbles: true, cancelable: true, pointerId: id, pointerType: type,
-      isPrimary: true, pressure: name === 'pointerup' ? 0 : 0.5, width: size, height: size, buttons: name === 'pointerup' ? 0 : 1, ...at(f) }));
+      isPrimary: true, pressure: name === 'pointerup' ? 0 : 0.5, width: size, height: size, buttons: name === 'pointerup' ? 0 : buttons, ...at(f) }));
     send('pointerdown', from);
     for (let i = 1; i <= steps; i++) send('pointermove', [from[0] + (to[0] - from[0]) * i / steps, from[1] + (to[1] - from[1]) * i / steps]);
     if (lift) send('pointerup', to);
-  }, { sel, type, id, from, to, size, steps, lift });
+  }, { sel, type, id, from, to, size, steps, lift, buttons });
 }
 const lift = (page, sel, type, id, f) => page.evaluate(({ sel, type, id, f }) => {
   const el = document.querySelector(sel), r = el.getBoundingClientRect();
@@ -89,3 +89,35 @@ test('SparkInk Agenda handwriting pad: the pen wins over the hand', async ({ pag
   expect(await picture(page, '#cv')).toBe(pen);
   errors.assert();
 });
+
+// Pens other than Apple Pencil: Wacom, Surface and many Android pens have an eraser end (buttons 32);
+// Samsung's S Pen has a side button (buttons 2). Both erase, in both apps.
+for (const [pen, buttons] of [['eraser end (Wacom, Surface)', 32], ['side button (S Pen)', 2]]) {
+  test(`A pen's ${pen} erases`, async ({ page }) => {
+    const errors = watchErrors(page);
+    await quietNetwork(page);
+    await page.goto('agenda-desk/');
+    await page.locator('[data-m="draw"]').click();
+    await expect(page.locator('#cv')).toBeVisible();
+    // count dark-on-light or light-on-dark ink by alpha (the pad is transparent where empty); the eraser's own ring
+    // in Notes is drawn on the page too, so whole pictures are not compared
+    const ink = (sel) => page.evaluate((sel) => { const el = document.querySelector(sel), d = el.getContext('2d').getImageData(0, 0, el.width, el.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (sel === '#cv' ? d[i + 3] > 0 : d[i] < 100 && d[i + 3] > 0) n++; return n }, sel);
+    await expect.poll(() => page.evaluate(() => document.querySelector('#cv').width)).not.toBe(300);
+    await contact(page, '#cv', { type: 'pen', id: 31, from: [0.2, 0.4], to: [0.6, 0.4] });
+    expect(await ink('#cv')).toBeGreaterThan(0);
+    await contact(page, '#cv', { type: 'pen', id: 32, from: [0.4, 0.2], to: [0.4, 0.6], steps: 30, buttons });
+    expect(await ink('#cv')).toBe(0);
+
+    await page.goto('ink-to-text/');
+    await expect(page.locator('#icv')).toBeVisible();
+    await page.waitForTimeout(300);
+    const empty = await ink('#icv');
+    await contact(page, '#icv', { type: 'pen', id: 33, from: [0.2, 0.3], to: [0.6, 0.3] });
+    await page.waitForTimeout(150);
+    expect(await ink('#icv')).toBeGreaterThan(empty);
+    await contact(page, '#icv', { type: 'pen', id: 34, from: [0.4, 0.15], to: [0.4, 0.45], steps: 30, buttons });
+    await page.waitForTimeout(150);
+    expect(await ink('#icv')).toBe(empty);
+    errors.assert();
+  });
+}

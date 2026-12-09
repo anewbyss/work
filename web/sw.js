@@ -34,6 +34,11 @@ self.addEventListener("fetch", (e) => {
     return;
   }
   if (url.origin !== location.origin) return;
+  // The on-device reader's files are large and versioned with the app: cache first
+  if (/\/ocr\//.test(url.pathname)) {
+    e.respondWith(caches.open(CACHE).then((c) => c.match(req).then((hit) => hit || fetch(req).then((r) => { if (r.ok) c.put(req, r.clone()); return r; }))));
+    return;
+  }
   e.respondWith(fetch(req).then((r) => { if (r.ok) caches.open(CACHE).then((c) => c.put(req, r.clone())); return r; })
     .catch(() => caches.match(req, { ignoreSearch: true }).then((hit) => hit || (req.mode === "navigate" ? caches.match(url.pathname.endsWith("/") ? url.pathname + "index.html" : "index.html") : undefined)).then((r) => r || Response.error())));
 });

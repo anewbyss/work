@@ -2,13 +2,16 @@
    - notebooks, settings and imported photos are kept on this device (IndexedDB), shared by both apps on this site;
    - downloads are saved by the browser;
    - the apps keep working offline once opened (service worker);
-   - reading handwriting is optional: it uses Claude through the person's own Anthropic API key, kept only on this device.
+   - reading handwriting is optional: free on this device with Tesseract (no key, nothing sent), or with the person's own
+     API key for Anthropic, OpenCode Zen or Hermes, kept only on this device.
    It provides the small window.claude interface the apps were written against. */
 (function () {
   if (window.claude) return;
+  const BASE = (document.currentScript && document.currentScript.src) || location.href;
   const KEY = 'inkdesk.apiKey', PKEY = 'inkdesk.provider', MKEY = 'inkdesk.model';
   // Who reads the handwriting, with the person's own key. OpenCode Zen and Nous Research speak the OpenAI chat format.
   const PROVIDERS = {
+    tesseract: { name: 'On this device: Tesseract (free, no key)', short: 'On device', vision: true, local: true },
     anthropic: { name: 'Anthropic (Claude)', short: 'Claude', vision: true, keyHint: 'sk-ant-…', where: 'console.anthropic.com' },
     opencode: { name: 'OpenCode Zen', short: 'OpenCode', vision: true, url: 'https://opencode.ai/zen/v1/chat/completions', keyHint: 'OpenCode Zen API key', where: 'opencode.ai/zen', model: '',
       modelHint: 'Model ID from opencode.ai/zen. Pick one that can read images.' },
@@ -84,6 +87,52 @@
     }
   };
 
+  /* ---- reading on this device with Tesseract: free, offline once downloaded, nothing leaves the device ----
+     Files are served from ocr/ on this site (about 7 MB, fetched the first time and then kept offline). */
+  const OCR = new URL('ocr/', BASE).href;
+  let ocrP = null;
+  const loadScript = src => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('load ' + src)); document.head.appendChild(s) });
+  function ocrWorker() {
+    return ocrP || (ocrP = (async () => {
+      if (!window.Tesseract) await loadScript(OCR + 'tesseract.min.js');
+      // 1 = the LSTM (neural) engine only, the most accurate one
+      return window.Tesseract.createWorker('eng', 1, { workerPath: OCR + 'worker.min.js', corePath: OCR, langPath: OCR, workerBlobURL: false, gzip: true });
+    })().catch(e => { ocrP = null; throw { code: 'unavailable', message: 'The on-device reader could not start. Open the app once while online so it can download.' } }));
+  }
+  // Clean an image for reading: grey, light page with dark ink (dark pages are flipped), faint ruled lines dropped
+  async function ocrImage(blob) {
+    const bm = await createImageBitmap(blob), k = Math.min(1, 2400 / Math.max(bm.width, bm.height)), w = Math.round(bm.width * k), h = Math.round(bm.height * k);
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(bm, 0, 0, w, h);
+    const im = g.getImageData(0, 0, w, h), d = im.data; let sum = 0;
+    for (let i = 0; i < d.length; i += 4) { const y = .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2]; d[i] = y; sum += y }
+    const mean = sum / (d.length / 4), flip = mean < 110, cut = flip ? 255 - mean * .6 : mean * .72;
+    for (let i = 0; i < d.length; i += 4) { let y = d[i]; if (flip) y = 255 - y; const v = y < cut ? 0 : 255; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255 }
+    g.putImageData(im, 0, 0);
+    return c;
+  }
+  async function sampleLocal(prompt, o) {
+    const imgs = o.images || [];
+    if (!imgs.length) throw { code: 'invalid_argument', message: 'The on-device reader only reads handwriting. Choose a reader with a key to tidy text.' };
+    // The handwriting test asks for a profile of the writer: Tesseract cannot learn one, so it says so and the test still scores it
+    if (/Write a short profile/.test(prompt)) return { text: '- Read on this device by Tesseract, which reads every writer the same way and cannot learn letter shapes.', truncated: false };
+    const w = await ocrWorker(), marks = /\{\{best guess/.test(prompt), paged = imgs.length > 1 && /=== Page/.test(prompt), out = [];
+    for (let n = 0; n < imgs.length; n++) {
+      if (o.signal && o.signal.aborted) throw { code: 'cancelled' };
+      const { data } = await w.recognize(await ocrImage(imgs[n]), {}, { text: true, blocks: true });
+      const lines = [];
+      (data.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => { (p.lines || []).forEach(l => {
+        const t = (l.words || []).filter(x => x.text.trim() && !(x.confidence < 20 && x.text.length < 2)).map(x => marks && x.confidence < 60 ? '{{' + x.text + '}}' : x.text).join(' ');
+        if (t.trim()) lines.push(t);
+      }); lines.push('') }));
+      let t = lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+      if (!lines.length && data.text) t = data.text.trim();
+      out.push(paged ? '=== Page ' + (n + 1) + ' ===\n' + t : t);
+      o.onText && o.onText({ text: out.join('\n\n') });
+    }
+    const text = out.join('\n\n').trim();
+    return { text: text || (/NO_TEXT/.test(prompt) ? 'NO_TEXT' : ''), truncated: false };
+  }
+
   /* ---- reading with Claude, through the person's own API key (optional) ---- */
   const MODEL = 'claude-opus-5-5', EFFORT = { quick: 'low', default: 'medium', complex: 'high' };
   const b64 = blob => new Promise((res, rej) => { const f = new FileReader(); f.onload = () => res(String(f.result).split(',')[1]); f.onerror = () => rej(f.error); f.readAsDataURL(blob) });
@@ -147,9 +196,10 @@
     return { text, truncated: stop === 'length' };
   }
   async function sample(prompt, o = {}) {
+    const id = provider();
+    if (id === 'tesseract') return sampleLocal(prompt, o);
     const key = localStorage.getItem(KEY);
     if (!key) throw { code: 'unavailable', message: 'No API key' };
-    const id = provider();
     if (id !== 'anthropic') return sampleChat(id, key, prompt, o);
     const content = [];
     for (const im of o.images || []) content.push(await toImage(im));
@@ -182,16 +232,18 @@
   }
   // A reader that cannot see images turns off typing up handwriting; typed notes can still be tidied
   sample.limits = async () => ({ images: PROVIDERS[provider()].vision ? { maxCount: 20 } : null });
+  sample.imagesOnly = provider() === 'tesseract';
   sample.json = async (p, o) => { const r = await sample(p, o); return JSON.parse((r.text.match(/\{[\s\S]*\}/) || ['{}'])[0]) };
 
   window.claude = {
     standalone: true,
+    onDevice: () => provider() === 'tesseract',
     use: async n => {
       if (n === 'db') { await ready; return db }
       if (n === 'user') return user;
       if (n === 'assets') { await ready; return assets }
       if (n === 'downloads') return downloads;
-      if (n === 'sample') return localStorage.getItem(KEY) ? sample : null;
+      if (n === 'sample') return localStorage.getItem(KEY) || localStorage.getItem(PKEY) === 'tesseract' ? sample : null;
       return null;
     }
   };
@@ -210,25 +262,26 @@
 #sa-dlg .r{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}#sa-dlg button{min-height:44px;padding:0 18px;border:2px solid #14213D;border-radius:999px;background:#fff;color:#14213D;font:700 15px system-ui,sans-serif;cursor:pointer}
 #sa-dlg button.p{background:#FFD23F;border-color:#FFD23F}#sa-note{color:#C2255C;font-weight:600}@media print{#sa-btn{display:none}}`;
     document.head.appendChild(css);
-    const has = !!localStorage.getItem(KEY), cur = provider();
+    const cur = provider(), has = !!localStorage.getItem(KEY) || cur === 'tesseract';
     const b = document.createElement('button'); b.id = 'sa-btn'; b.type = 'button'; b.textContent = has ? 'Reader: ' + PROVIDERS[cur].short : 'Reader settings';
     const d = document.createElement('dialog'); d.id = 'sa-dlg';
     d.innerHTML = `<h2>Reading handwriting</h2>
 <p>Everything else works on its own, on this device: notebooks, notes, agendas, imports and downloads. Nothing is sent anywhere.</p>
-<p><b>Free, on iPad:</b> write with Apple Pencil straight into any text box (Scribble), including the typed-text box. iPad turns it into text on the device.</p>
-<p><b>Typing up whole pages, photos and PDFs:</b> add your own API key from one of the services below. Pages you convert are sent to that service with your key and billed to your account there. The key is kept only in this browser.</p>
+<p><b>Free, on this device:</b> choose Tesseract below. It reads pages here, works offline after a one-time download, and sends nothing anywhere. It reads neat, separate letters well and joined-up writing poorly. On iPad you can also write with Apple Pencil straight into any text box (Scribble).</p>
+<p><b>Better reading of messy writing, photos and PDFs:</b> add your own API key from one of the services. Pages you convert are sent to that service with your key and billed to your account there. The key is kept only in this browser.</p>
 <label class="f">Reader<select id="sa-prov">${Object.keys(PROVIDERS).map(id => `<option value="${id}"${id === cur ? ' selected' : ''}>${PROVIDERS[id].name}</option>`).join('')}</select></label>
 <p class="h" id="sa-pinfo"></p>
-<label class="f">API key<input id="sa-key" type="password" autocomplete="off" aria-label="API key"></label>
+<label class="f" id="sa-krow">API key<input id="sa-key" type="password" autocomplete="off" aria-label="API key"></label>
 <label class="f" id="sa-mrow">Model<input id="sa-model" type="text" autocomplete="off" spellcheck="false" aria-label="Model"></label>
 <p id="sa-note" hidden></p>
-<div class="r"><button class="p" type="button" id="sa-save">Save key</button><button type="button" id="sa-del">Remove key</button><button type="button" id="sa-close">Close</button></div>`;
+<div class="r"><button class="p" type="button" id="sa-save">Save</button><button type="button" id="sa-del">Turn reading off</button><button type="button" id="sa-close">Close</button></div>`;
     // A page can keep its own button for this (data-no-reader); the panel is still available.
     if (document.documentElement.hasAttribute('data-no-reader')) document.body.append(d); else document.body.append(b, d);
-    const k = d.querySelector('#sa-key'), sel = d.querySelector('#sa-prov'), m = d.querySelector('#sa-model'), mrow = d.querySelector('#sa-mrow'), info = d.querySelector('#sa-pinfo');
-    k.value = has ? '••••••••••••' : '';
+    const k = d.querySelector('#sa-key'), sel = d.querySelector('#sa-prov'), m = d.querySelector('#sa-model'), mrow = d.querySelector('#sa-mrow'), krow = d.querySelector('#sa-krow'), info = d.querySelector('#sa-pinfo');
+    k.value = localStorage.getItem(KEY) ? '••••••••••••' : '';
     const show = () => {
-      const P = PROVIDERS[sel.value]; k.placeholder = P.keyHint; mrow.hidden = sel.value === 'anthropic';
+      const P = PROVIDERS[sel.value]; k.placeholder = P.keyHint || ''; mrow.hidden = sel.value === 'anthropic' || !!P.local; krow.hidden = !!P.local;
+      if (P.local) { info.textContent = 'Free and private: pages are read on this device and never sent. The first use downloads the reader (about 7 MB); after that it works offline. Best with neat print; joined-up writing comes out rough, with unsure words marked for you to check.'; return }
       m.value = sel.value === cur ? modelFor(sel.value) : (P.model || ''); m.placeholder = sel.value === 'nous' ? 'Hermes-4-70B' : 'Model ID';
       info.textContent = (P.vision ? 'Reads handwriting, photos and PDFs.' : 'Hermes models read text only, so they cannot type up handwriting. They can tidy typed notes into an agenda.') + ' Get a key at ' + P.where + '.' +
         (sel.value === 'anthropic' ? '' : ' ' + (P.modelHint || ''));
@@ -237,8 +290,13 @@
     sel.onchange = show; show();
     b.onclick = () => d.showModal ? d.showModal() : d.setAttribute('open', '');
     d.querySelector('#sa-close').onclick = () => d.close();
-    d.querySelector('#sa-save').onclick = () => {
+    d.querySelector('#sa-save').onclick = async () => {
       const id = sel.value, v = k.value.trim(), keep = /^•+$/.test(v) && id === cur;
+      if (PROVIDERS[id].local) {
+        const btn = d.querySelector('#sa-save'); btn.disabled = true; notice('Downloading the on-device reader (about 7 MB)…');
+        try { await ocrWorker() } catch (e) { btn.disabled = false; notice(e.message); return }
+        localStorage.removeItem(KEY); localStorage.removeItem(MKEY); localStorage.setItem(PKEY, id); location.reload(); return;
+      }
       if (!v || (/^•+$/.test(v) && !keep)) { notice('Paste your ' + PROVIDERS[id].name + ' API key.'); return }
       if (id === 'anthropic' && !keep && !/^sk-ant-/.test(v)) { notice('That does not look like an Anthropic API key (it starts with sk-ant-).'); return }
       if (id !== 'anthropic' && !m.value.trim()) { notice('Enter a model ID.'); return }

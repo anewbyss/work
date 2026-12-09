@@ -777,9 +777,16 @@ cv.addEventListener('pointerdown',e=>{
   if(e.pointerType==='pen'){if(!sawPen){sawPen=true;try{localStorage.setItem('inkdesk.pen','1')}catch(_){}}if(cur&&curType==='touch'){strokes.splice(strokes.indexOf(cur),1);cur=null;redraw()}}
   else if(e.pointerType==='touch'&&(sawPen||e.width>44||e.height>44)){e.preventDefault();return}
   if(cur)return;
+  // A pen's eraser end (Apple Pencil Pro squeeze aside, Wacom and Surface pens) or side button (S Pen) erases
+  if(e.pointerType==='pen'&&(e.buttons&34)){e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}erId=e.pointerId;erase(pt(e));return}
   e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}curId=e.pointerId;curType=e.pointerType;cur={w:+$('#hwSize').value,p:[pt(e)]};strokes.push(cur);paint(cx,cur,getComputedStyle(cv).color);$('#padPh').hidden=true});
-cv.addEventListener('pointermove',e=>{if(!cur||e.pointerId!==curId)return;const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];const n=cur.p.length;evs.forEach(v=>cur.p.push(pt(v)));paint(cx,cur,getComputedStyle(cv).color,n)});
-const endStroke=e=>{if(cur&&e.pointerId===curId){cur=null;curId=null;saveInk()}};
+let erId=null;
+// Some browsers return no coalesced events (older Android WebViews, synthetic events): fall back to the event itself
+const co=e=>{const l=e.getCoalescedEvents?e.getCoalescedEvents():[];return l.length?l:[e]};
+function erase([x,y]){const n=strokes.length;strokes=strokes.filter(s=>!s.p.some(([a,b])=>Math.hypot(a-x,b-y)<14));if(strokes.length!==n){redraw();$('#padPh').hidden=strokes.length>0}}
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('pointermove',e=>{if(erId!==null&&e.pointerId===erId){co(e).forEach(v=>erase(pt(v)));return}if(!cur||e.pointerId!==curId)return;const evs=co(e);const n=cur.p.length;evs.forEach(v=>cur.p.push(pt(v)));paint(cx,cur,getComputedStyle(cv).color,n)});
+const endStroke=e=>{if(e.pointerId===erId){erId=null;saveInk();return}if(cur&&e.pointerId===curId){cur=null;curId=null;saveInk()}};
 cv.addEventListener('pointerup',endStroke);cv.addEventListener('pointercancel',endStroke);
 $('#hwUndo').onclick=()=>{strokes.pop();redraw();saveInk()};
 $('#hwClear').onclick=()=>{strokes=[];redraw();saveInk()};
