@@ -6,3 +6,4 @@ keys/
 *.pem
 .DS_Store
 vendor/
+ios/*.zip
