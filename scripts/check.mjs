@@ -19,12 +19,22 @@ const bad = (file, msg) => problems.push(`${path.relative(ROOT, file)}: ${msg}`)
 
 if (!existsSync(DIST)) { console.error('dist/ is missing: run `npm run build` first.'); process.exit(1); }
 const walk = (d) => readdirSync(d).flatMap((n) => { const p = path.join(d, n); return statSync(p).isDirectory() ? walk(p) : [p]; });
-// dist/ocr/ holds the Tesseract reader as published (third-party, large, built for current browsers); it is only
-// loaded when someone chooses the on-device reader, and standalone.js points it at these files, never at a CDN.
-const files = walk(DIST).filter((f) => /\.(html|js)$/.test(f) && !f.includes(`${path.sep}ocr${path.sep}`));
-for (const f of ['tesseract.min.js', 'worker.min.js', 'eng.traineddata.gz', 'tesseract-core-simd-lstm.wasm.js']) if (!existsSync(path.join(DIST, 'ocr', f))) problems.push(`dist/ocr/${f}: missing (on-device reader)`);
-{ const sa = readFileSync(path.join(DIST, 'standalone.js'), 'utf8');
-  for (const k of ['workerPath: OCR', 'corePath: OCR', 'langPath: OCR']) if (!sa.includes(k)) problems.push(`dist/standalone.js: Tesseract must load from this site (${k})`); }
+// dist/reader/ holds the on-device reader. Transformers.js and ONNX Runtime are third-party, large and built for current
+// browsers (the reader needs module workers and WebAssembly SIMD anyway): they are only loaded when a page is read on the
+// device. Our own worker and line finder in it are checked as modules below; every file must be served from this site.
+const files = walk(DIST).filter((f) => /\.(html|js)$/.test(f) && !f.includes(`${path.sep}reader${path.sep}`));
+const READER = path.join(DIST, 'reader');
+for (const f of ['transformers.min.js', 'ort-wasm-simd-threaded.asyncify.mjs', 'ort-wasm-simd-threaded.asyncify.wasm', 'worker.js', 'layout.js', 'read.js', 'NOTICE.txt',
+  'models/Xenova/trocr-small-handwritten/onnx/encoder_model_quantized.onnx', 'models/Xenova/trocr-small-handwritten/onnx/decoder_model_merged_quantized.onnx'])
+  if (!existsSync(path.join(READER, f))) problems.push(`dist/reader/${f}: missing (on-device reader)`);
+for (const f of walk(READER)) if (statSync(f).size > 95e6) bad(f, 'over GitHub Pages\' 100 MB file limit');
+for (const f of ['worker.js', 'layout.js', 'read.js']) {
+  const p = path.join(READER, f), code = existsSync(p) ? readFileSync(p, 'utf8') : '';
+  try { acorn.parse(code, { ecmaVersion: 2020, sourceType: 'module' }); } catch (e) { bad(p, `does not parse as an ES2020 module: ${e.message}`); }
+  if (/https?:\/\//.test(code.replace(/\/\*[\s\S]*?\*\//g, ''))) bad(p, 'the on-device reader must not reach other sites');
+}
+{ const w = existsSync(path.join(READER, 'worker.js')) ? readFileSync(path.join(READER, 'worker.js'), 'utf8') : '';
+  for (const k of ['env.allowRemoteModels = false', "env.localModelPath = new URL('models/', HERE)", 'wasmPaths = HERE']) if (!w.includes(k)) problems.push(`dist/reader/worker.js: the reader must load only from this site (${k})`); }
 
 const ALLOWED_HOSTS = new Set([
   'fonts.googleapis.com', 'fonts.gstatic.com',   // fonts

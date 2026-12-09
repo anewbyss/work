@@ -1,10 +1,11 @@
 #!/usr/bin/env node
 // Builds the site into dist/ from src/ (the app pages) and web/ (the standalone runtime, start page,
 // service worker and licensing). Every replacement must match, so a changed source fails loudly.
-import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, rmSync, copyFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { MODEL, MODEL_DIR, MODEL_FILES, REVISION } from './fetch-model.mjs';
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const DIST = path.join(ROOT, 'dist');
@@ -18,13 +19,39 @@ function sub(s, a, b, name) {
 const ICONS = '<link rel="icon" href="../icon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="../icon-180.png">\n<link rel="manifest" href="../manifest.webmanifest">';
 const HEAD = '<meta charset="utf-8">\n' + ICONS + '\n<script src="../standalone.js"></script>\n<script src="../licence-config.js"></script>\n<script src="../licence.js"></script>';
 
-// Tesseract: the loader, its worker, the LSTM engine builds (plain, SIMD, relaxed SIMD: the worker picks one) and English
-export const OCR_FILES = [
-  ['tesseract.js/dist/tesseract.min.js', 'tesseract.min.js'], ['tesseract.js/dist/worker.min.js', 'worker.min.js'],
-  ...['lstm', 'simd-lstm', 'relaxedsimd-lstm'].map((v) => [`tesseract.js-core/tesseract-core-${v}.wasm.js`, `tesseract-core-${v}.wasm.js`]),
-  ['@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz', 'eng.traineddata.gz'],
-  ['tesseract.js/LICENSE.md', 'LICENSE-tesseract.js.md'], ['tesseract.js-core/LICENSE', 'LICENSE-tesseract-core.txt'],
+// The on-device reader: Transformers.js (with ONNX Runtime inside), ONNX Runtime's WebAssembly engine, our worker and
+// line finder, and the handwriting model (downloaded into vendor/ by scripts/fetch-model.mjs, pinned and checked)
+export const READER_FILES = [
+  ['node_modules/@huggingface/transformers/dist/transformers.min.js', 'transformers.min.js'],
+  ['node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.mjs', 'ort-wasm-simd-threaded.asyncify.mjs'],
+  ['node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.wasm', 'ort-wasm-simd-threaded.asyncify.wasm'],
+  ['node_modules/@huggingface/transformers/LICENSE', 'LICENSE-transformers.js.txt'],
+  ['web/hwr-worker.js', 'worker.js'], ['web/hwr-layout.js', 'layout.js'], ['web/hwr-read.js', 'read.js'],
+  ...Object.keys(MODEL_FILES).map((f) => [path.relative(ROOT, path.join(MODEL_DIR, f)), `models/${MODEL}/${f}`]),
 ];
+const READER_NOTICE = `The handwriting model is TrOCR small (handwritten) by Microsoft, MIT licence
+(https://github.com/microsoft/unilm/tree/master/trocr), as converted to ONNX by Xenova
+(https://huggingface.co/${MODEL}, revision ${REVISION}).
+Transformers.js by Hugging Face: Apache License 2.0 (LICENSE-transformers.js.txt).
+ONNX Runtime Web by Microsoft (https://github.com/microsoft/onnxruntime): MIT licence.
+
+TrOCR and ONNX Runtime are each released under the MIT licence:
+
+Copyright (c) Microsoft Corporation.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit
+persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the
+Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+`;
 
 export function ink(s) {
   s = sub(s, '<meta charset="utf-8">', HEAD, 'ink');
@@ -72,12 +99,20 @@ export function build() {
   out['agenda-desk/index.html'] = write('agenda-desk/index.html', agenda(read('src/agenda-desk.html')));
   for (const f of ['index.html', 'standalone.js', 'licence.js', 'licence-config.js', 'icon.svg', 'mascot.svg', 'manifest.webmanifest']) out[f] = write(f, read('web/' + f));
   for (const f of ['icon-180.png', 'icon-192.png', 'icon-512.png']) copyFileSync(path.join(ROOT, 'web', f), path.join(DIST, f));
-  // The free on-device reader (Tesseract), served from this site so nothing is fetched from elsewhere
-  mkdirSync(path.join(DIST, 'ocr'), { recursive: true });
-  for (const [from, to] of OCR_FILES) copyFileSync(path.join(ROOT, 'node_modules', from), path.join(DIST, 'ocr', to));
+  // The free on-device reader, served from this site so nothing is fetched from elsewhere
+  for (const [from, to] of READER_FILES) {
+    if (!existsSync(path.join(ROOT, from))) throw new Error(`build: ${from} is missing (run npm ci, then npm run fetch-model)`);
+    mkdirSync(path.dirname(path.join(DIST, 'reader', to)), { recursive: true });
+    copyFileSync(path.join(ROOT, from), path.join(DIST, 'reader', to));
+  }
+  write('reader/NOTICE.txt', READER_NOTICE);
+  // The reader's offline cache is named after what is in it, so it is kept across app updates until the reader changes
+  const rh = createHash('sha256');
+  for (const [f] of READER_FILES) rh.update(readFileSync(path.join(ROOT, f)));
+  const readerId = rh.digest('hex').slice(0, 10);
   // The offline cache is named after the version and the content, so every release reaches installed apps.
   const hash = createHash('sha256').update(Object.values(out).join('\0')).digest('hex').slice(0, 10);
-  write('sw.js', sub(read('web/sw.js'), 'const CACHE = "inkdesk-v2";', `const CACHE = "inkdesk-${pkg.version}-${hash}";`, 'sw'));
+  write('sw.js', sub(sub(read('web/sw.js'), 'const CACHE = "inkdesk-v2";', `const CACHE = "inkdesk-${pkg.version}-${hash}";`, 'sw'), 'const READER_CACHE = "sparkink-reader-dev";', `const READER_CACHE = "sparkink-reader-${readerId}";`, 'sw'));
   write('version.json', JSON.stringify({ version: pkg.version, build: hash }) + '\n');
   copyFileSync(path.join(ROOT, 'web', '.nojekyll'), path.join(DIST, '.nojekyll'));
   return { version: pkg.version, build: hash };

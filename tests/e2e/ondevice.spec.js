@@ -1,11 +1,11 @@
 import { test, expect } from '@playwright/test';
 import { quietNetwork, watchErrors } from './helpers.js';
 
-// The free reader runs Tesseract on this device: no key, and nothing leaves the browser.
+// The free reader runs a handwriting model on this device: no key, and nothing leaves the browser.
 test.use({ serviceWorkers: 'block' });
 test.setTimeout(120_000);
 
-const onDevice = (page) => page.evaluate(() => { localStorage.removeItem('inkdesk.apiKey'); localStorage.setItem('inkdesk.provider', 'tesseract') });
+const onDevice = (page) => page.evaluate(() => { localStorage.removeItem('inkdesk.apiKey'); localStorage.setItem('inkdesk.provider', 'device') });
 
 // A picture of handwriting-like print, black on lined paper, as the apps would send it
 const readPicture = (page, lines, prompt) => page.evaluate(async ([lines, prompt]) => {
@@ -28,18 +28,18 @@ test('Switching from a key back to the free on-device reader needs no key and se
   await page.reload();
   await expect(page.locator('#sa-btn')).toHaveText('Reader: Claude');
   await page.locator('#sa-btn').click();
-  await page.locator('#sa-prov').selectOption('tesseract');
+  await page.locator('#sa-prov').selectOption('device');
   await expect(page.locator('#sa-krow')).toBeHidden();
   await expect(page.locator('#sa-mrow')).toBeHidden();
   await expect(page.locator('#sa-pinfo')).toContainText('never sent');
   await page.locator('#sa-save').click();
   await expect(page.locator('#sa-btn')).toHaveText('Reader: On device', { timeout: 60_000 });
-  await expect.poll(() => page.evaluate(() => [localStorage.getItem('inkdesk.provider'), localStorage.getItem('inkdesk.apiKey')])).toEqual(['tesseract', null]);
+  await expect.poll(() => page.evaluate(() => [localStorage.getItem('inkdesk.provider'), localStorage.getItem('inkdesk.apiKey')])).toEqual(['device', null]);
   await expect(page.locator('#iGo')).toBeEnabled();
   expect(outside).toEqual([]);
 });
 
-test('Tesseract reads a page on this device, marking words it is unsure of', async ({ page }) => {
+test('The on-device reader finds the lines on a page and reads them, in order', async ({ page }) => {
   const errors = watchErrors(page);
   await quietNetwork(page);
   const outside = [];
@@ -49,14 +49,15 @@ test('Tesseract reads a page on this device, marking words it is unsure of', asy
   await onDevice(page);
   await page.reload();
   const text = await readPicture(page, ['Buy milk and eggs', 'Call Sam on Friday'], 'Mark a word as {{best guess|alternative}}. NO_TEXT');
-  const plain = text.replace(/\{\{|\}\}/g, '');
-  expect(plain).toMatch(/milk/i);
-  expect(plain).toMatch(/Friday/);
+  const lines = text.split('\n');
+  expect(lines).toHaveLength(2);
+  expect(lines[0]).toMatch(/milk/i);
+  expect(lines[1]).toMatch(/Friday/i);
   expect(outside).toEqual([]);
   errors.assert();
 });
 
-test('A blank page reads as NO_TEXT, and the agenda hides Refine (Tesseract cannot tidy text)', async ({ page }) => {
+test('A blank page reads as NO_TEXT, and the agenda hides Refine (the on-device reader cannot tidy text)', async ({ page }) => {
   await quietNetwork(page);
   await page.goto('agenda-desk/');
   await expect(page.locator('#sa-btn')).toBeVisible();

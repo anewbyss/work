@@ -2,10 +2,11 @@
 // (so updates arrive when online). Fonts and the PDF reader from their CDNs: cache first.
 // Imported photos ("_blob/<id>") are served from this device's IndexedDB.
 const CACHE = "inkdesk-v2";
+const READER_CACHE = "sparkink-reader-dev";
 const CORE = ["./", "index.html", "standalone.js", "licence.js", "licence-config.js", "icon.svg", "mascot.svg", "icon-180.png", "manifest.webmanifest", "agenda-desk/", "agenda-desk/index.html", "agenda-desk/ink.html", "ink-to-text/", "ink-to-text/index.html"];
 self.addEventListener("install", (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting())));
 self.addEventListener("activate", (e) => e.waitUntil(
-  caches.keys().then((k) => Promise.all(k.filter((x) => x.startsWith("inkdesk-") && x !== CACHE).map((x) => caches.delete(x)))).then(() => self.clients.claim())));
+  caches.keys().then((k) => Promise.all(k.filter((x) => (x.startsWith("inkdesk-") && x !== CACHE) || (x.startsWith("sparkink-reader-") && x !== READER_CACHE)).map((x) => caches.delete(x)))).then(() => self.clients.claim())));
 
 function blob(id) {
   return new Promise((res) => {
@@ -34,9 +35,10 @@ self.addEventListener("fetch", (e) => {
     return;
   }
   if (url.origin !== location.origin) return;
-  // The on-device reader's files are large and versioned with the app: cache first
-  if (/\/ocr\//.test(url.pathname)) {
-    e.respondWith(caches.open(CACHE).then((c) => c.match(req).then((hit) => hit || fetch(req).then((r) => { if (r.ok) c.put(req, r.clone()); return r; }))));
+  // The on-device reader's files are large (about 95 MB) and change only when the reader does: kept in their own
+  // cache, which app updates leave alone, and served from it first
+  if (/\/reader\//.test(url.pathname)) {
+    e.respondWith(caches.open(READER_CACHE).then((c) => c.match(req).then((hit) => hit || fetch(req).then((r) => { if (r.ok) c.put(req, r.clone()); return r; }))));
     return;
   }
   e.respondWith(fetch(req).then((r) => { if (r.ok) caches.open(CACHE).then((c) => c.put(req, r.clone())); return r; })
