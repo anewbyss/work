@@ -27,6 +27,8 @@ export function ink(s) {
   s = s.split('Saved to your Claude account').join('Saved on this device');
   s = sub(s, "'Typing up needs Claude, which this view cannot reach. Your notebooks still work.'",
     "'To type up pages, add your API key in Reader settings. Or write with Apple Pencil in the text box.'", 'ink');
+  s = sub(s, "'Typing up needs Claude with image access, which this view does not have.'",
+    "'The reader you chose cannot see images, so it cannot type up pages. Choose Anthropic or OpenCode in Reader settings.'", 'ink');
   return s;
 }
 
@@ -34,6 +36,9 @@ export function agenda(s) {
   s = sub(s, '<meta charset="utf-8">', HEAD, 'agenda');
   s = sub(s, "'Reading handwriting needs Claude, which this view cannot reach. You can still type your notes.'",
     "'To read handwriting, add your API key in Reader settings (bottom right), or write with Apple Pencil straight into the notes box. Typing works either way.'", 'agenda');
+  s = sub(s, '>Refine with Claude</button>', '>Refine with your reader</button>', 'agenda');
+  s = sub(s, "'Reading handwriting needs Claude with image access, which this view does not have. You can still type your notes.'",
+    "'The reader you chose cannot see images, so it cannot read handwriting. Type your notes, or choose Anthropic or OpenCode in Reader settings.'", 'agenda');
   return s;
 }
 

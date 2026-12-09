@@ -24,6 +24,21 @@ export async function quietNetwork(page, reply = 'Typed text') {
   return calls;
 }
 
+// Stands in for an OpenAI-style chat completions API (OpenCode Zen, Nous Research), recording each request.
+export async function chatStandIn(page, host, reply = 'Typed text') {
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'POST, OPTIONS', 'access-control-allow-headers': 'content-type, authorization' };
+  const calls = [];
+  await page.route(`https://${host}/**`, async (r) => {
+    const q = r.request();
+    if (q.method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors });
+    calls.push({ url: q.url(), headers: q.headers(), body: JSON.parse(q.postData() || '{}') });
+    const chunk = (o) => `data: ${JSON.stringify(o)}\n\n`;
+    await r.fulfill({ status: 200, headers: { 'content-type': 'text/event-stream', ...cors },
+      body: chunk({ choices: [{ index: 0, delta: { content: reply } }] }) + chunk({ choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] }) + 'data: [DONE]\n\n' });
+  });
+  return calls;
+}
+
 // Collects page errors; call .assert() at the end of a test.
 export function watchErrors(page) {
   const errs = [];

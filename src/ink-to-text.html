@@ -228,7 +228,7 @@ textarea,select,input:not([type=checkbox]):not([type=radio]):not([type=range]){b
         <label>Steadiness<select id="iSteady"><option value="raw">Raw: exact</option><option value="light">Light</option><option value="medium">Medium</option><option value="strong">Strong: shaky hand</option></select></label>
         <label>Push<select id="iPushSel"><option value="natural">Natural</option><option value="light">Light touch</option><option value="firm">Firm hand</option><option value="off">Off: even line</option></select></label>
         <div class="mw full"><span>Push now</span><span class="meter"><i id="iMeter"></i></span><small id="iPsrc">Write to test</small></div>
-        <label class="chk full"><input type="checkbox" id="iFinger"> Fingers write until an Apple Pencil is used</label>
+        <label class="chk full"><input type="checkbox" id="iFinger"> Fingers write until an Apple Pencil is used. Tick again to let fingers write after using a Pencil.</label>
         <p class="hint full">With a Pencil, fingers scroll and pinch to zoom. Two-finger tap undoes, three-finger tap redoes.</p>
         <div class="full"><div class="row"><button class="btn q sm" type="button" id="iCal">Calibrate placement</button><button class="btn q sm" type="button" id="iCalR">Reset</button></div><p class="hint" id="iCalTxt" style="margin-top:6px"></p></div>
       </div>
@@ -549,7 +549,7 @@ function touch(){const p=pg();p.dirty=true;savePage(CUR.nb,p);saveNb(CUR.nb);iDr
 function OneEuro(minC,beta){let xp=null,dx=0,tp=0;const al=(c,dt)=>{const r=2*Math.PI*c*dt;return r/(r+1)};
   return(x,t)=>{if(xp===null){xp=x;tp=t;return x}const dt=Math.max(.001,(t-tp)/1000);tp=t;dx+=al(1,dt)*((x-xp)/dt-dx);xp+=al(minC+beta*Math.abs(dx),dt)*(x-xp);return xp}}
 let rect=null,fX=null,fY=null,fP=null,lastXY=null,actId=null,actType=null,pred=[],raf=0,segDone=1,hov=null,calib=null,meterP=0,meterReal=false;
-let iSt=null,iEr=false,iPenSeen=false,lasso=null,drag=null,sel=null,gBase=null,tap=null;const touches=new Map();
+let iSt=null,iEr=false,iPenSeen=(()=>{try{return localStorage.getItem('inkdesk.pen')==='1'}catch(e){return false}})(),penUp=-1e9,lasso=null,drag=null,sel=null,gBase=null,tap=null;const touches=new Map();
 const scr=e=>{const o=set.off[e.pointerType]||[0,0];return[(e.clientX-rect.left+o[0])/isc,(e.clientY-rect.top+o[1])/isc]};
 const toPage=s=>[(s[0]-V.ox)/V.z,(s[1]-V.oy)/V.z];
 const pagePt=e=>toPage(scr(e));
@@ -580,7 +580,10 @@ function cancelStroke(){if(pushed){const u=U.pop();if(u&&u.pid===pg().id)pg().s=
 icv.addEventListener('pointerdown',e=>{if(!CUR)return;
   if(calib){e.preventDefault();calibTap(e);return}
   rect=icv.getBoundingClientRect();if($('#hs').open)$('#hs').open=false;
-  if(e.pointerType==='pen')iPenSeen=true;
+  // Palm rejection: once this device has a Pencil, the pen always wins over the hand
+  if(e.pointerType==='pen'){if(!iPenSeen){iPenSeen=true;try{localStorage.setItem('inkdesk.pen','1')}catch(_){}}
+    if(actType==='touch')cancelStroke();touches.clear();tap=null;gBase=null}
+  if(e.pointerType==='touch'&&(actType==='pen'||e.timeStamp-penUp<600||(iPenSeen&&(e.width>44||e.height>44)))){e.preventDefault();return} // a palm (resting while writing, or a broad contact): no scroll, zoom or tap-undo
   if(e.pointerType==='touch'){touches.set(e.pointerId,{x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY});try{icv.setPointerCapture(e.pointerId)}catch(_){}
     if(!tap)tap={n:0,t0:e.timeStamp,moved:false};tap.n=Math.max(tap.n,touches.size);
     const fingerDraws=set.finger&&!iPenSeen&&touches.size===1&&!(e.width>44||e.height>44);
@@ -614,7 +617,7 @@ icv.addEventListener('pointermove',e=>{if(!CUR)return;
 function up(e){
   if(touches.has(e.pointerId)){touches.delete(e.pointerId);gBase=null;
     if(!touches.size&&tap){const quick=!tap.moved&&e.timeStamp-tap.t0<350;if(quick&&tap.n===2)undo();else if(quick&&tap.n>=3)redo();tap=null}}
-  if(e.pointerId!==actId)return;actId=null;actType=null;pred=[];
+  if(e.pointerId!==actId)return;if(actType==='pen')penUp=e.timeStamp;actId=null;actType=null;pred=[];
   if(lasso){finishLasso();lasso=null;queue();return}
   if(drag){drag=null;touch();queue();return}
   if(iSt||iEr){if(iSt)delete iSt.h;iSt=null;iEr=false;touch()}}
@@ -651,7 +654,7 @@ $('#iCal').onclick=()=>{$('#hs').open=false;if(calib){calib=null;clearOv();$('#i
 $('#iCalR').onclick=()=>{set.off={};renderCal();saveSet();toast('Placement reset')};
 $('#iSteady').value=set.steady;$('#iSteady').onchange=e=>{set.steady=e.target.value;saveSet()};
 $('#iPushSel').value=set.push;$('#iPushSel').onchange=e=>{set.push=e.target.value;saveSet()};
-$('#iFinger').checked=set.finger;$('#iFinger').onchange=e=>{set.finger=e.target.checked;saveSet()};
+$('#iFinger').checked=set.finger;$('#iFinger').onchange=e=>{set.finger=e.target.checked;if(set.finger){iPenSeen=false;try{localStorage.removeItem('inkdesk.pen')}catch(_){}}saveSet()};
 $('#hs').addEventListener('toggle',()=>{if($('#hs').open&&innerWidth>600)$('.hand').style.top=Math.round($('.tb').getBoundingClientRect().bottom+6)+'px'});
 document.addEventListener('pointerdown',e=>{const h=$('#hs');if(h.open&&!h.contains(e.target))h.open=false});
 

@@ -25,6 +25,7 @@ const ALLOWED_HOSTS = new Set([
   'fonts.googleapis.com', 'fonts.gstatic.com',   // fonts
   'cdnjs.cloudflare.com',                         // PDF reader (pdf.js), loaded only when importing a PDF
   'api.anthropic.com',                            // optional reader, with the person's own key
+  'opencode.ai', 'inference-api.nousresearch.com', // other readers: OpenCode Zen, Hermes (Nous Research)
   'schemas.openxmlformats.org', 'purl.org', 'www.w3.org' // XML namespaces inside Word files and SVG
 ]);
 const SAFARI = [

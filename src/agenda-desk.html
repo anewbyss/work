@@ -760,7 +760,7 @@ window.addEventListener('hashchange',route);
 $('#notes').value=S.notes;
 /* ---------- handwriting ---------- */
 let imgLim=null,hwReady=false,hwCtl=null,tS=null;const pages=[];
-const cv=$('#cv'),cx=cv.getContext('2d');let strokes=[],cur=null,sawPen=false;
+const cv=$('#cv'),cx=cv.getContext('2d');let strokes=[],cur=null,curId=null,curType='',sawPen=(()=>{try{return localStorage.getItem('inkdesk.pen')==='1'}catch(e){return false}})();
 try{strokes=JSON.parse(localStorage.getItem(KEY+'.ink'))||[]}catch(e){}
 const saveInk=()=>{if(!tS)try{localStorage.setItem(KEY+'.ink',JSON.stringify(strokes))}catch(e){}$('#padPh').hidden=strokes.length>0};
 function paint(c,st,col,from){c.strokeStyle=c.fillStyle=col;c.lineCap=c.lineJoin='round';const p=st.p;
@@ -772,10 +772,14 @@ const padRO=new ResizeObserver(fitPad);padRO.observe(cv);
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',redraw);
 new MutationObserver(redraw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 const pt=e=>{const r=cv.getBoundingClientRect();return[Math.round((e.clientX-r.left)*10)/10,Math.round((e.clientY-r.top)*10)/10,e.pointerType!=='mouse'&&e.pressure?e.pressure:.5]};
-cv.addEventListener('pointerdown',e=>{if(e.pointerType==='pen')sawPen=true;else if(e.pointerType==='touch'&&sawPen)return;
-  e.preventDefault();cv.setPointerCapture(e.pointerId);cur={w:+$('#hwSize').value,p:[pt(e)]};strokes.push(cur);paint(cx,cur,getComputedStyle(cv).color);$('#padPh').hidden=true});
-cv.addEventListener('pointermove',e=>{if(!cur)return;const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];const n=cur.p.length;evs.forEach(v=>cur.p.push(pt(v)));paint(cx,cur,getComputedStyle(cv).color,n)});
-const endStroke=()=>{if(cur){cur=null;saveInk()}};
+// Palm rejection: the pen always wins; a hand never draws once this device has shown a Pencil, and a broad contact is a palm
+cv.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='pen'){if(!sawPen){sawPen=true;try{localStorage.setItem('inkdesk.pen','1')}catch(_){}}if(cur&&curType==='touch'){strokes.splice(strokes.indexOf(cur),1);cur=null;redraw()}}
+  else if(e.pointerType==='touch'&&(sawPen||e.width>44||e.height>44)){e.preventDefault();return}
+  if(cur)return;
+  e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}curId=e.pointerId;curType=e.pointerType;cur={w:+$('#hwSize').value,p:[pt(e)]};strokes.push(cur);paint(cx,cur,getComputedStyle(cv).color);$('#padPh').hidden=true});
+cv.addEventListener('pointermove',e=>{if(!cur||e.pointerId!==curId)return;const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];const n=cur.p.length;evs.forEach(v=>cur.p.push(pt(v)));paint(cx,cur,getComputedStyle(cv).color,n)});
+const endStroke=e=>{if(cur&&e.pointerId===curId){cur=null;curId=null;saveInk()}};
 cv.addEventListener('pointerup',endStroke);cv.addEventListener('pointercancel',endStroke);
 $('#hwUndo').onclick=()=>{strokes.pop();redraw();saveInk()};
 $('#hwClear').onclick=()=>{strokes=[];redraw();saveInk()};

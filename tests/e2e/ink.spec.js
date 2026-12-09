@@ -49,7 +49,7 @@ test.describe('typing up', () => {
     await page.goto('ink-to-text/');
     await page.evaluate(() => localStorage.setItem('inkdesk.apiKey', 'sk-ant-test'));
     await page.reload();
-    await expect(page.locator('#sa-btn')).toHaveText('Reader: on');
+    await expect(page.locator('#sa-btn')).toHaveText('Reader: Claude');
     await scribble(page, '#icv');
     await page.click('#iGo');
     await expect(page.locator('#iOut')).toHaveValue(/\| Eggs \| 12 \|/);

@@ -1,0 +1,91 @@
+import { test, expect } from '@playwright/test';
+import { quietNetwork, watchErrors } from './helpers.js';
+
+// Sends pointer events the way an iPad does: pointerType 'pen' for Apple Pencil, 'touch' for a hand.
+async function contact(page, sel, { type, id, from, to, size = 10, steps = 8, lift = true }) {
+  await page.evaluate(({ sel, type, id, from, to, size, steps, lift }) => {
+    const el = document.querySelector(sel), r = el.getBoundingClientRect();
+    const at = (f) => ({ clientX: r.left + r.width * f[0], clientY: r.top + r.height * f[1] });
+    const send = (name, f) => el.dispatchEvent(new PointerEvent(name, { bubbles: true, cancelable: true, pointerId: id, pointerType: type,
+      isPrimary: true, pressure: name === 'pointerup' ? 0 : 0.5, width: size, height: size, buttons: name === 'pointerup' ? 0 : 1, ...at(f) }));
+    send('pointerdown', from);
+    for (let i = 1; i <= steps; i++) send('pointermove', [from[0] + (to[0] - from[0]) * i / steps, from[1] + (to[1] - from[1]) * i / steps]);
+    if (lift) send('pointerup', to);
+  }, { sel, type, id, from, to, size, steps, lift });
+}
+const lift = (page, sel, type, id, f) => page.evaluate(({ sel, type, id, f }) => {
+  const el = document.querySelector(sel), r = el.getBoundingClientRect();
+  el.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: id, pointerType: type, clientX: r.left + r.width * f[0], clientY: r.top + r.height * f[1] }));
+}, { sel, type, id, f });
+const picture = (page, sel) => page.evaluate((sel) => document.querySelector(sel).toDataURL(), sel);
+
+test('SparkInk Notes: a resting hand never draws, scrolls or undoes once a Pencil is used', async ({ page }) => {
+  const errors = watchErrors(page);
+  await quietNetwork(page);
+  await page.goto('ink-to-text/');
+  await expect(page.locator('#icv')).toBeVisible();
+  const blank = await picture(page, '#icv');
+
+  // a palm lands first and starts a stroke, then the Pencil touches down: the palm's mark goes, the pen's stays
+  await contact(page, '#icv', { type: 'touch', id: 11, from: [0.7, 0.7], to: [0.8, 0.75], lift: false });
+  await contact(page, '#icv', { type: 'pen', id: 2, from: [0.2, 0.2], to: [0.4, 0.25] });
+  await lift(page, '#icv', 'touch', 11, [0.8, 0.75]);
+  await page.waitForTimeout(150);
+  const penOnly = await picture(page, '#icv');
+  expect(penOnly).not.toBe(blank);
+
+  // while writing, a palm resting and sliding does nothing: no mark, no scroll
+  await contact(page, '#icv', { type: 'pen', id: 3, from: [0.2, 0.35], to: [0.4, 0.4], lift: false });
+  await contact(page, '#icv', { type: 'touch', id: 12, from: [0.6, 0.6], to: [0.65, 0.9], size: 60 });
+  await lift(page, '#icv', 'pen', 3, [0.4, 0.4]);
+  await page.waitForTimeout(150);
+  const twoPen = await picture(page, '#icv');
+  expect(twoPen).not.toBe(penOnly);
+
+  // after a reload the device is still known to have a Pencil: a palm alone still does nothing
+  await page.waitForTimeout(1200);
+  await page.reload();
+  await expect(page.locator('#icv')).toBeVisible();
+  await page.waitForTimeout(300);
+  const reloaded = await picture(page, '#icv');
+  await contact(page, '#icv', { type: 'touch', id: 13, from: [0.55, 0.3], to: [0.75, 0.32], size: 60 });
+  await page.waitForTimeout(150);
+  expect(await picture(page, '#icv')).toBe(reloaded);
+  // a fingertip still scrolls the page, as it should
+  await contact(page, '#icv', { type: 'touch', id: 14, from: [0.5, 0.6], to: [0.5, 0.3] });
+  await page.waitForTimeout(150);
+  expect(await picture(page, '#icv')).not.toBe(reloaded);
+  errors.assert();
+});
+
+test('SparkInk Agenda handwriting pad: the pen wins over the hand', async ({ page }) => {
+  const errors = watchErrors(page);
+  await quietNetwork(page);
+  await page.goto('agenda-desk/');
+  await page.locator('[data-m="draw"]').click();
+  await expect(page.locator('#cv')).toBeVisible();
+  const blank = await picture(page, '#cv');
+
+  // fingers draw on a device that has never shown a Pencil
+  await contact(page, '#cv', { type: 'touch', id: 21, from: [0.1, 0.2], to: [0.3, 0.3] });
+  const finger = await picture(page, '#cv');
+  expect(finger).not.toBe(blank);
+  await page.locator('#hwClear').click();
+
+  // a palm stroke in progress is dropped when the Pencil lands, and the palm's movement is not added to the pen's line
+  await contact(page, '#cv', { type: 'touch', id: 22, from: [0.6, 0.6], to: [0.7, 0.7], lift: false });
+  await contact(page, '#cv', { type: 'pen', id: 4, from: [0.1, 0.2], to: [0.3, 0.3], lift: false });
+  await contact(page, '#cv', { type: 'touch', id: 22, from: [0.7, 0.7], to: [0.9, 0.9], lift: false });
+  await lift(page, '#cv', 'touch', 22, [0.9, 0.9]);
+  await lift(page, '#cv', 'pen', 4, [0.3, 0.3]);
+  const pen = await picture(page, '#cv');
+  // the same pen stroke drawn alone gives the same picture
+  await page.locator('#hwClear').click();
+  await contact(page, '#cv', { type: 'pen', id: 5, from: [0.1, 0.2], to: [0.3, 0.3] });
+  expect(await picture(page, '#cv')).toBe(pen);
+
+  // from now on a hand does not draw
+  await contact(page, '#cv', { type: 'touch', id: 23, from: [0.5, 0.5], to: [0.8, 0.6] });
+  expect(await picture(page, '#cv')).toBe(pen);
+  errors.assert();
+});

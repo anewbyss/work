@@ -6,7 +6,17 @@
    It provides the small window.claude interface the apps were written against. */
 (function () {
   if (window.claude) return;
-  const KEY = 'inkdesk.apiKey';
+  const KEY = 'inkdesk.apiKey', PKEY = 'inkdesk.provider', MKEY = 'inkdesk.model';
+  // Who reads the handwriting, with the person's own key. OpenCode Zen and Nous Research speak the OpenAI chat format.
+  const PROVIDERS = {
+    anthropic: { name: 'Anthropic (Claude)', short: 'Claude', vision: true, keyHint: 'sk-ant-…', where: 'console.anthropic.com' },
+    opencode: { name: 'OpenCode Zen', short: 'OpenCode', vision: true, url: 'https://opencode.ai/zen/v1/chat/completions', keyHint: 'OpenCode Zen API key', where: 'opencode.ai/zen', model: '',
+      modelHint: 'Model ID from opencode.ai/zen. Pick one that can read images.' },
+    nous: { name: 'Hermes (Nous Research)', short: 'Hermes', vision: false, url: 'https://inference-api.nousresearch.com/v1/chat/completions', keyHint: 'Nous Portal API key', where: 'portal.nousresearch.com', model: 'Hermes-4-70B',
+      modelHint: 'Hermes model ID, for example Hermes-4-70B or Hermes-4-405B.' }
+  };
+  const provider = () => PROVIDERS[localStorage.getItem(PKEY)] ? localStorage.getItem(PKEY) : 'anthropic';
+  const modelFor = id => (id === 'anthropic' ? '' : (localStorage.getItem(MKEY) || PROVIDERS[id].model || '')).trim();
   const DB_NAME = 'inkdesk', STORES = ['docs', 'blobs'];
   let dbp;
   const idb = () => dbp || (dbp = new Promise((res, rej) => {
@@ -85,9 +95,62 @@
     }
     return { type: 'image', source: { type: 'base64', media_type: type, data: await b64(blob) } };
   }
+  const fail = r => r.json().catch(() => ({})).then(j => {
+    const m = (j && j.error && (j.error.message || j.error)) || '';
+    const code = r.status === 401 || r.status === 403 ? 'permission_denied' : r.status === 429 ? 'resource_exhausted' : r.status === 529 || r.status >= 500 ? 'unavailable' : 'invalid_argument';
+    if (r.status === 401) notice('Your API key was not accepted. Check it in Reader settings.');
+    throw { code, message: String(m || ('Error ' + r.status)) };
+  });
+  // Reads Server-Sent Events, calling each(data) for every JSON payload
+  async function sse(r, each) {
+    const rd = r.body.getReader(), dec = new TextDecoder();
+    let buf = '';
+    for (;;) {
+      const { value, done } = await rd.read(); if (done) break;
+      buf += dec.decode(value, { stream: true }).replace(/\r\n/g, '\n');
+      let i;
+      while ((i = buf.indexOf('\n\n')) >= 0) {
+        const ev = buf.slice(0, i); buf = buf.slice(i + 2);
+        const line = ev.split('\n').find(l => l.startsWith('data:')); if (!line) continue;
+        const raw = line.slice(5).trim(); if (raw === '[DONE]') continue;
+        let d; try { d = JSON.parse(raw) } catch (e) { continue }
+        each(d);
+      }
+    }
+  }
+  // OpenCode Zen and Nous Research: OpenAI-style chat completions
+  async function sampleChat(id, key, prompt, o) {
+    const P = PROVIDERS[id], model = modelFor(id);
+    if (!model) throw { code: 'invalid_argument', message: 'Choose a model in Reader settings.' };
+    if ((o.images || []).length && !P.vision) throw { code: 'invalid_argument', message: P.short + ' cannot see images. Choose another reader in Reader settings.' };
+    const content = [];
+    for (const im of o.images || []) { const x = await toImage(im); content.push({ type: 'image_url', image_url: { url: 'data:' + x.source.media_type + ';base64,' + x.source.data } }) }
+    content.push({ type: 'text', text: prompt });
+    let r;
+    try {
+      r = await fetch(P.url, {
+        method: 'POST', signal: o.signal,
+        headers: { 'content-type': 'application/json', authorization: 'Bearer ' + key },
+        body: JSON.stringify({ model, stream: true, max_tokens: 16000, messages: [{ role: 'user', content: content.length === 1 ? prompt : content }] })
+      });
+    } catch (e) { if (e && e.name === 'AbortError') throw { code: 'cancelled' }; throw { code: 'unavailable', message: 'Could not reach ' + P.name + '. It may not accept requests straight from a browser.' } }
+    if (!r.ok) await fail(r);
+    let text = '', stop = null;
+    try {
+      await sse(r, d => {
+        if (d.error) throw { code: 'unavailable', message: d.error.message || String(d.error) };
+        const c = d.choices && d.choices[0]; if (!c) return;
+        const t = c.delta && c.delta.content; if (t) { text += t; o.onText && o.onText({ text }) }
+        if (c.finish_reason) stop = c.finish_reason;
+      });
+    } catch (e) { if (e && e.name === 'AbortError') throw { code: 'cancelled' }; throw e }
+    return { text, truncated: stop === 'length' };
+  }
   async function sample(prompt, o = {}) {
     const key = localStorage.getItem(KEY);
     if (!key) throw { code: 'unavailable', message: 'No API key' };
+    const id = provider();
+    if (id !== 'anthropic') return sampleChat(id, key, prompt, o);
     const content = [];
     for (const im of o.images || []) content.push(await toImage(im));
     content.push({ type: 'text', text: prompt });
@@ -105,33 +168,20 @@
         body: JSON.stringify(body)
       });
     } catch (e) { if (e && e.name === 'AbortError') throw { code: 'cancelled' }; throw { code: 'unavailable', message: 'Could not reach Claude' } }
-    if (!r.ok) {
-      let m = ''; try { m = (await r.json()).error.message } catch (e) { }
-      const code = r.status === 401 || r.status === 403 ? 'permission_denied' : r.status === 429 ? 'resource_exhausted' : r.status === 529 || r.status >= 500 ? 'unavailable' : 'invalid_argument';
-      if (r.status === 401) notice('Your API key was not accepted. Check it in Reader settings.');
-      throw { code, message: m || ('Error ' + r.status) };
-    }
-    const rd = r.body.getReader(), dec = new TextDecoder();
-    let buf = '', text = '', stop = null;
+    if (!r.ok) await fail(r);
+    let text = '', stop = null;
     try {
-      for (;;) {
-        const { value, done } = await rd.read(); if (done) break;
-        buf += dec.decode(value, { stream: true });
-        let i;
-        while ((i = buf.indexOf('\n\n')) >= 0) {
-          const ev = buf.slice(0, i); buf = buf.slice(i + 2);
-          const line = ev.split('\n').find(l => l.startsWith('data:')); if (!line) continue;
-          let d; try { d = JSON.parse(line.slice(5)) } catch (e) { continue }
-          if (d.type === 'content_block_delta' && d.delta && d.delta.type === 'text_delta') { text += d.delta.text; o.onText && o.onText({ text }) }
-          else if (d.type === 'message_delta' && d.delta) stop = d.delta.stop_reason || stop;
-          else if (d.type === 'error') throw { code: 'unavailable', message: d.error && d.error.message };
-        }
-      }
+      await sse(r, d => {
+        if (d.type === 'content_block_delta' && d.delta && d.delta.type === 'text_delta') { text += d.delta.text; o.onText && o.onText({ text }) }
+        else if (d.type === 'message_delta' && d.delta) stop = d.delta.stop_reason || stop;
+        else if (d.type === 'error') throw { code: 'unavailable', message: d.error && d.error.message };
+      });
     } catch (e) { if (e && e.name === 'AbortError') throw { code: 'cancelled' }; throw e }
     if (stop === 'refusal') throw { code: 'invalid_argument', message: 'Claude declined to read this.' };
     return { text, truncated: stop === 'max_tokens' };
   }
-  sample.limits = async () => ({ images: { maxCount: 20 } });
+  // A reader that cannot see images turns off typing up handwriting; typed notes can still be tidied
+  sample.limits = async () => ({ images: PROVIDERS[provider()].vision ? { maxCount: 20 } : null });
   sample.json = async (p, o) => { const r = await sample(p, o); return JSON.parse((r.text.match(/\{[\s\S]*\}/) || ['{}'])[0]) };
 
   window.claude = {
@@ -154,27 +204,50 @@
     css.textContent = `#sa-btn{position:fixed;right:14px;bottom:14px;z-index:9999;min-height:44px;padding:0 14px;border:2px solid #14213D;border-radius:999px;background:#FFD23F;color:#14213D;font:700 14px system-ui,sans-serif;cursor:pointer;box-shadow:3px 3px 0 #111}
 #sa-dlg{max-width:520px;width:calc(100% - 32px);border:0;border-radius:22px;padding:22px;font:15px/1.5 system-ui,sans-serif;color:#14213D;background:#FFFBF0}
 #sa-dlg::backdrop{background:rgba(11,16,32,.55)}#sa-dlg h2{margin:0 0 8px;font-size:20px}#sa-dlg p{margin:0 0 10px}
+#sa-dlg .f{display:grid;gap:4px;font-weight:700;font-size:13px;margin:10px 0 0}#sa-dlg .h{font-size:13px;color:#56607A;margin:6px 0 0}
+#sa-dlg select{width:100%;min-height:44px;padding:6px 10px;border:2px solid #14213D;border-radius:12px;font:15px system-ui,sans-serif;background:#fff;color:#14213D}
 #sa-dlg input{width:100%;min-height:44px;padding:6px 12px;border:2px solid #14213D;border-radius:12px;font:15px ui-monospace,monospace;box-sizing:border-box}
 #sa-dlg .r{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}#sa-dlg button{min-height:44px;padding:0 18px;border:2px solid #14213D;border-radius:999px;background:#fff;color:#14213D;font:700 15px system-ui,sans-serif;cursor:pointer}
 #sa-dlg button.p{background:#FFD23F;border-color:#FFD23F}#sa-note{color:#C2255C;font-weight:600}@media print{#sa-btn{display:none}}`;
     document.head.appendChild(css);
-    const has = !!localStorage.getItem(KEY);
-    const b = document.createElement('button'); b.id = 'sa-btn'; b.type = 'button'; b.textContent = has ? 'Reader: on' : 'Reader settings';
+    const has = !!localStorage.getItem(KEY), cur = provider();
+    const b = document.createElement('button'); b.id = 'sa-btn'; b.type = 'button'; b.textContent = has ? 'Reader: ' + PROVIDERS[cur].short : 'Reader settings';
     const d = document.createElement('dialog'); d.id = 'sa-dlg';
     d.innerHTML = `<h2>Reading handwriting</h2>
 <p>Everything else works on its own, on this device: notebooks, notes, agendas, imports and downloads. Nothing is sent anywhere.</p>
 <p><b>Free, on iPad:</b> write with Apple Pencil straight into any text box (Scribble), including the typed-text box. iPad turns it into text on the device.</p>
-<p><b>Typing up whole pages, photos and PDFs:</b> add your own Anthropic API key. Pages you convert are sent to Anthropic with your key and billed to your account. The key is kept only in this browser. Get a key at console.anthropic.com.</p>
+<p><b>Typing up whole pages, photos and PDFs:</b> add your own API key from one of the services below. Pages you convert are sent to that service with your key and billed to your account there. The key is kept only in this browser.</p>
+<label class="f">Reader<select id="sa-prov">${Object.keys(PROVIDERS).map(id => `<option value="${id}"${id === cur ? ' selected' : ''}>${PROVIDERS[id].name}</option>`).join('')}</select></label>
+<p class="h" id="sa-pinfo"></p>
+<label class="f">API key<input id="sa-key" type="password" autocomplete="off" aria-label="API key"></label>
+<label class="f" id="sa-mrow">Model<input id="sa-model" type="text" autocomplete="off" spellcheck="false" aria-label="Model"></label>
 <p id="sa-note" hidden></p>
-<input id="sa-key" type="password" autocomplete="off" placeholder="sk-ant-…" aria-label="Anthropic API key">
 <div class="r"><button class="p" type="button" id="sa-save">Save key</button><button type="button" id="sa-del">Remove key</button><button type="button" id="sa-close">Close</button></div>`;
     // A page can keep its own button for this (data-no-reader); the panel is still available.
     if (document.documentElement.hasAttribute('data-no-reader')) document.body.append(d); else document.body.append(b, d);
-    const k = d.querySelector('#sa-key'); k.value = has ? '••••••••••••' : '';
+    const k = d.querySelector('#sa-key'), sel = d.querySelector('#sa-prov'), m = d.querySelector('#sa-model'), mrow = d.querySelector('#sa-mrow'), info = d.querySelector('#sa-pinfo');
+    k.value = has ? '••••••••••••' : '';
+    const show = () => {
+      const P = PROVIDERS[sel.value]; k.placeholder = P.keyHint; mrow.hidden = sel.value === 'anthropic';
+      m.value = sel.value === cur ? modelFor(sel.value) : (P.model || ''); m.placeholder = sel.value === 'nous' ? 'Hermes-4-70B' : 'Model ID';
+      info.textContent = (P.vision ? 'Reads handwriting, photos and PDFs.' : 'Hermes models read text only, so they cannot type up handwriting. They can tidy typed notes into an agenda.') + ' Get a key at ' + P.where + '.' +
+        (sel.value === 'anthropic' ? '' : ' ' + (P.modelHint || ''));
+      if (sel.value !== cur && /^•+$/.test(k.value)) k.value = '';
+    };
+    sel.onchange = show; show();
     b.onclick = () => d.showModal ? d.showModal() : d.setAttribute('open', '');
     d.querySelector('#sa-close').onclick = () => d.close();
-    d.querySelector('#sa-save').onclick = () => { const v = k.value.trim(); if (!v || /^•+$/.test(v)) { d.close(); return } if (!/^sk-ant-/.test(v)) { notice('That does not look like an Anthropic API key (it starts with sk-ant-).'); return } localStorage.setItem(KEY, v); location.reload() };
-    d.querySelector('#sa-del').onclick = () => { localStorage.removeItem(KEY); location.reload() };
+    d.querySelector('#sa-save').onclick = () => {
+      const id = sel.value, v = k.value.trim(), keep = /^•+$/.test(v) && id === cur;
+      if (!v || (/^•+$/.test(v) && !keep)) { notice('Paste your ' + PROVIDERS[id].name + ' API key.'); return }
+      if (id === 'anthropic' && !keep && !/^sk-ant-/.test(v)) { notice('That does not look like an Anthropic API key (it starts with sk-ant-).'); return }
+      if (id !== 'anthropic' && !m.value.trim()) { notice('Enter a model ID.'); return }
+      if (!keep) localStorage.setItem(KEY, v);
+      localStorage.setItem(PKEY, id);
+      if (id === 'anthropic') localStorage.removeItem(MKEY); else localStorage.setItem(MKEY, m.value.trim());
+      location.reload();
+    };
+    d.querySelector('#sa-del').onclick = () => { localStorage.removeItem(KEY); localStorage.removeItem(MKEY); localStorage.removeItem(PKEY); location.reload() };
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ui); else ui();
 
