@@ -5,7 +5,7 @@
 1. Bump `version` in `package.json` (for example 1.0.1) and merge to `main`.
 2. Tag it: `git tag v1.0.1 && git push origin v1.0.1`.
 3. The **Release** workflow runs every check and test, then publishes a GitHub release with `inkdesk-v1.0.1.zip` (the built site) and its SHA-256.
-4. Upload the zip's contents to the host.
+4. The site on GitHub Pages updates by itself whenever `main` passes its checks. For another host, upload the zip's contents.
 
 Installed copies pick up the new version on their next visit: the offline cache is named after the version and build, and `version.json` says which build is live.
 
