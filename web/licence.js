@@ -105,11 +105,11 @@
     var d = root.document, el = d.createElement('div');
     el.id = 'lic';
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'lic-h');
-    el.innerHTML = '<style>#lic{position:fixed;inset:0;z-index:10000;background:#0b0b0b;color:#f4f1ea;display:grid;place-items:center;padding:24px;font:17px/1.55 Archivo,system-ui,sans-serif}' +
-      '#lic .b{max-width:520px;width:100%}#lic h2{font-size:34px;line-height:1;margin:0 0 12px;font-weight:900}#lic p{margin:0 0 14px;color:#d6d1c7}' +
-      '#lic input{width:100%;min-height:50px;padding:8px 12px;border:2px solid #f4f1ea;background:#151515;color:#f4f1ea;font:15px ui-monospace,monospace;box-sizing:border-box}' +
-      '#lic .r{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}#lic button,#lic a.buy{min-height:50px;padding:0 20px;border:2px solid #f4f1ea;font:800 16px system-ui,sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}' +
-      '#lic button{background:#ff2d4b;border-color:#ff2d4b;color:#fff}#lic a.buy{background:transparent;color:#f4f1ea}#lic .e{color:#ff8a9b;font-weight:700;min-height:1.5em}</style>' +
+    el.innerHTML = '<style>#lic{position:fixed;inset:0;z-index:10000;background:#0B1020;color:#EEF2FF;display:grid;place-items:center;padding:24px;font:17px/1.55 Fredoka,Archivo,system-ui,sans-serif}' +
+      '#lic .b{max-width:520px;width:100%}#lic h2{font-size:34px;line-height:1;margin:0 0 12px;font-weight:900}#lic p{margin:0 0 14px;color:#A6B1CC}' +
+      '#lic input{width:100%;min-height:50px;padding:8px 12px;border:2px solid #3DDCF5;border-radius:14px;background:#141C35;color:#EEF2FF;font:15px ui-monospace,monospace;box-sizing:border-box}' +
+      '#lic .r{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}#lic button,#lic a.buy{min-height:50px;padding:0 20px;border:2px solid #EEF2FF;border-radius:999px;font:800 16px system-ui,sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}' +
+      '#lic button{background:#FFD23F;border-color:#FFD23F;color:#14213D}#lic a.buy{background:transparent;color:#EEF2FF}#lic .e{color:#FF8FA3;font-weight:700;min-height:1.5em}</style>' +
       '<div class="b"><h2 id="lic-h">Unlock ' + (cfg.productName || 'the app') + '</h2>' +
       '<p>' + (st.reason === 'expired' ? WHY.expired : 'Enter the licence key from your purchase email.') + ' Your notes stay on this device either way.</p>' +
       '<label for="lic-k" style="font-weight:700">Licence key</label><input id="lic-k" autocomplete="off" spellcheck="false" placeholder="IDK1.…">' +

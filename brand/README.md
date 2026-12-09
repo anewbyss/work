@@ -10,4 +10,4 @@ Open `index.html` to compare the two directions side by side (`preview.png` is a
 
 Palette: ink navy `#14213D`, electric yellow `#FFD23F`, spark cyan `#3DDCF5`, night `#0B1020`, blush `#FF8FA3`.
 
-Lettering is outlined from Fredoka (cute) and Space Grotesk (techy), both under the SIL Open Font License, so the files need no fonts installed. These are sketches: pick a direction before any of it goes into the apps.
+Lettering is outlined from Fredoka (cute) and Space Grotesk (techy), both under the SIL Open Font License, so the files need no fonts installed. Direction A (cute and round) is the one in use: the apps, start page, Reader settings and licence screen use this palette, and `web/icon*.png`, `web/icon.svg` and `web/mascot.svg` come from these files.

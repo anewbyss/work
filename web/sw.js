@@ -2,7 +2,7 @@
 // (so updates arrive when online). Fonts and the PDF reader from their CDNs: cache first.
 // Imported photos ("_blob/<id>") are served from this device's IndexedDB.
 const CACHE = "inkdesk-v2";
-const CORE = ["./", "index.html", "standalone.js", "licence.js", "licence-config.js", "agenda-desk/", "agenda-desk/index.html", "agenda-desk/ink.html", "ink-to-text/", "ink-to-text/index.html"];
+const CORE = ["./", "index.html", "standalone.js", "licence.js", "licence-config.js", "icon.svg", "mascot.svg", "icon-180.png", "manifest.webmanifest", "agenda-desk/", "agenda-desk/index.html", "agenda-desk/ink.html", "ink-to-text/", "ink-to-text/index.html"];
 self.addEventListener("install", (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE)).then(() => self.skipWaiting())));
 self.addEventListener("activate", (e) => e.waitUntil(
   caches.keys().then((k) => Promise.all(k.filter((x) => x.startsWith("inkdesk-") && x !== CACHE).map((x) => caches.delete(x)))).then(() => self.clients.claim())));

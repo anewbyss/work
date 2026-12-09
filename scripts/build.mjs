@@ -15,7 +15,8 @@ function sub(s, a, b, name) {
   if (!s.includes(a)) throw new Error(`build: ${name}: text not found: ${a.slice(0, 70)}`);
   return s.split(a).join(b);
 }
-const HEAD = '<meta charset="utf-8">\n<script src="../standalone.js"></script>\n<script src="../licence-config.js"></script>\n<script src="../licence.js"></script>';
+const ICONS = '<link rel="icon" href="../icon.svg" type="image/svg+xml">\n<link rel="apple-touch-icon" href="../icon-180.png">\n<link rel="manifest" href="../manifest.webmanifest">';
+const HEAD = '<meta charset="utf-8">\n' + ICONS + '\n<script src="../standalone.js"></script>\n<script src="../licence-config.js"></script>\n<script src="../licence.js"></script>';
 
 export function ink(s) {
   s = sub(s, '<meta charset="utf-8">', HEAD, 'ink');
@@ -49,7 +50,8 @@ export function build() {
   out['ink-to-text/index.html'] = write('ink-to-text/index.html', ink(read('src/ink-to-text.html')));
   out['agenda-desk/ink.html'] = write('agenda-desk/ink.html', out['ink-to-text/index.html']);
   out['agenda-desk/index.html'] = write('agenda-desk/index.html', agenda(read('src/agenda-desk.html')));
-  for (const f of ['index.html', 'standalone.js', 'licence.js', 'licence-config.js']) out[f] = write(f, read('web/' + f));
+  for (const f of ['index.html', 'standalone.js', 'licence.js', 'licence-config.js', 'icon.svg', 'mascot.svg', 'manifest.webmanifest']) out[f] = write(f, read('web/' + f));
+  for (const f of ['icon-180.png', 'icon-192.png', 'icon-512.png']) copyFileSync(path.join(ROOT, 'web', f), path.join(DIST, f));
   // The offline cache is named after the version and the content, so every release reaches installed apps.
   const hash = createHash('sha256').update(Object.values(out).join('\0')).digest('hex').slice(0, 10);
   write('sw.js', sub(read('web/sw.js'), 'const CACHE = "inkdesk-v2";', `const CACHE = "inkdesk-${pkg.version}-${hash}";`, 'sw'));

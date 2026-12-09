@@ -149,12 +149,12 @@
   function ui() {
     if (window.top !== window) return; // inside SparkInk Agenda: the outer page has the button
     const css = document.createElement('style');
-    css.textContent = `#sa-btn{position:fixed;right:14px;bottom:14px;z-index:9999;min-height:44px;padding:0 14px;border:2px solid #111;background:#fff;color:#111;font:700 14px system-ui,sans-serif;cursor:pointer;box-shadow:3px 3px 0 #111}
-#sa-dlg{max-width:520px;width:calc(100% - 32px);border:2px solid #111;padding:20px;font:15px/1.5 system-ui,sans-serif;color:#111}
-#sa-dlg::backdrop{background:rgba(0,0,0,.35)}#sa-dlg h2{margin:0 0 8px;font-size:20px}#sa-dlg p{margin:0 0 10px}
-#sa-dlg input{width:100%;min-height:44px;padding:6px 10px;border:2px solid #111;font:15px ui-monospace,monospace;box-sizing:border-box}
-#sa-dlg .r{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}#sa-dlg button{min-height:44px;padding:0 16px;border:2px solid #111;background:#fff;font:700 15px system-ui,sans-serif;cursor:pointer}
-#sa-dlg button.p{background:#111;color:#fff}#sa-note{color:#b00020;font-weight:600}@media print{#sa-btn{display:none}}`;
+    css.textContent = `#sa-btn{position:fixed;right:14px;bottom:14px;z-index:9999;min-height:44px;padding:0 14px;border:2px solid #14213D;border-radius:999px;background:#FFD23F;color:#14213D;font:700 14px system-ui,sans-serif;cursor:pointer;box-shadow:3px 3px 0 #111}
+#sa-dlg{max-width:520px;width:calc(100% - 32px);border:0;border-radius:22px;padding:22px;font:15px/1.5 system-ui,sans-serif;color:#14213D;background:#FFFBF0}
+#sa-dlg::backdrop{background:rgba(11,16,32,.55)}#sa-dlg h2{margin:0 0 8px;font-size:20px}#sa-dlg p{margin:0 0 10px}
+#sa-dlg input{width:100%;min-height:44px;padding:6px 12px;border:2px solid #14213D;border-radius:12px;font:15px ui-monospace,monospace;box-sizing:border-box}
+#sa-dlg .r{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}#sa-dlg button{min-height:44px;padding:0 18px;border:2px solid #14213D;border-radius:999px;background:#fff;color:#14213D;font:700 15px system-ui,sans-serif;cursor:pointer}
+#sa-dlg button.p{background:#FFD23F;border-color:#FFD23F}#sa-note{color:#C2255C;font-weight:600}@media print{#sa-btn{display:none}}`;
     document.head.appendChild(css);
     const has = !!localStorage.getItem(KEY);
     const b = document.createElement('button'); b.id = 'sa-btn'; b.type = 'button'; b.textContent = has ? 'Reader: on' : 'Reader settings';

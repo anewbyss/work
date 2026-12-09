@@ -7,7 +7,7 @@
 <meta name="claude:search" content="A meeting agenda generator that turns rough notes into a timed agenda with owners, item types and start times. Edit items in place, rebalance to the meeting length, then copy as text or Markdown. Notes can be typed, handwritten on a drawing pad, uploaded as photos of paper notes, or sent from the built-in SparkInk Notes notebook; a short handwriting test teaches it your writing, and it keeps working offline once open. Also extracts action items, runs a live meeting timer through the agenda, and drafts an invite email. Styled like a Swiss railway timetable with large hanging times.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Fredoka:wght@500;600&display=swap" rel="stylesheet">
 <style>
 /* VOICE work tool: calm, exact, nothing decorative
    IDEA a printed Swiss railway timetable: the agenda reads like a departure board of times
@@ -40,7 +40,7 @@ textarea,input,select{font:16px/1.4 Archivo,system-ui,sans-serif;color:var(--ink
 textarea{width:100%;resize:vertical}
 #notes{min-height:300px}
 input:focus,textarea:focus,select:focus{outline:none;border-color:var(--ink)}
-:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+:focus-visible{outline:3px solid var(--zap);outline-offset:2px}
 .fl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
 .fl label{display:grid;gap:4px;font-size:13px;font-weight:700;color:var(--grey)}
 .fl input,.fl select{min-height:44px;width:100%}
@@ -50,7 +50,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:var(--ink)}
 details.hwp{margin-top:10px}details.hwp summary{cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center}details.hwp textarea{min-height:96px;width:100%}
 .hwr{border:2px solid var(--ink);padding:12px;margin:8px 0;display:grid;gap:8px}.hwr .big{font-size:22px;font-weight:800}.hwr ul{margin:0;padding-left:18px}
 .chk{display:flex!important;grid-template-columns:none;align-items:center;gap:10px;color:var(--ink)!important;font-size:15px!important;font-weight:500!important;min-height:44px}
-.chk input{width:20px;height:20px;min-height:0;accent-color:var(--red)}
+.chk input{width:20px;height:20px;min-height:0;accent-color:var(--zap)}
 [hidden]{display:none!important}
 .mode{display:flex;border:2px solid var(--ink);margin:0 0 10px}
 .mode button{flex:1;min-height:44px;border:0;background:var(--bg);color:var(--ink);font:700 14px Archivo,system-ui,sans-serif;cursor:pointer;padding:0 6px}
@@ -62,7 +62,7 @@ details.hwp{margin-top:10px}details.hwp summary{cursor:pointer;font-weight:700;m
 .pt{margin-top:8px}
 .btn.sm{min-height:40px;padding:0 12px;font-size:14px}
 .pen{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--grey)}
-.pen input{accent-color:var(--red);width:90px}
+.pen input{accent-color:var(--zap);width:90px}
 .drop{display:grid;place-items:center;align-content:center;text-align:center;gap:6px;min-height:220px;padding:20px;border:2px dashed var(--grey);background:var(--bg);cursor:pointer;font-weight:700}
 .drop small{font-weight:400;color:var(--grey);font-size:13px}
 .drop.over,.side.over .drop{border-color:var(--red);background:var(--soft)}
@@ -128,7 +128,7 @@ details.hwp{margin-top:10px}details.hwp summary{cursor:pointer;font-weight:700;m
 .at td{padding:6px;border-bottom:1px solid var(--line);vertical-align:middle}
 .at input[type=text]{width:100%;border:1px solid transparent;background:transparent;padding:8px 6px}
 .at input[type=text]:hover{border-color:var(--line)}
-.at input[type=checkbox]{width:22px;height:22px;accent-color:var(--red)}
+.at input[type=checkbox]{width:22px;height:22px;accent-color:var(--zap)}
 .at tr.done input[type=text]{color:var(--grey);text-decoration:line-through}
 .trf{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--grey)}.trf select{min-height:44px;padding:6px 8px}
 .trk .mt{display:block;font-size:12px;color:var(--grey);padding:0 6px}
@@ -175,6 +175,21 @@ details.hwp{margin-top:10px}details.hwp summary{cursor:pointer;font-weight:700;m
 .at td.x{grid-row:1;grid-column:3}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- SparkInk theme: cute and round (palette in brand/README.md) ---------- */
+:root{--bg:light-dark(#FFFBF0,#0B1020);--ink:light-dark(#14213D,#EEF2FF);--red:light-dark(#C2255C,#FF8FA3);--grey:light-dark(#56607A,#A6B1CC);--line:light-dark(#E8E0C9,#27314F);--soft:light-dark(#FFF4CC,#141C35);--fyi:light-dark(#C5CCDC,#3A4566);--spark:#FFD23F;--zap:light-dark(#0B7FA0,#3DDCF5);--navy:#14213D}
+.x{font-family:Fredoka,Archivo,system-ui,sans-serif;font-stretch:100%;font-weight:600;letter-spacing:0}
+.brand i{width:34px;height:34px;background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22 width=%22512%22 height=%22512%22%3E%3Cdefs%3E%3Cfilter id=%22glow%22 x=%22-50%25%22 y=%22-50%25%22 width=%22200%25%22 height=%22200%25%22%3E%3CfeGaussianBlur stdDeviation=%223.5%22 result=%22b%22/%3E%3CfeMerge%3E%3CfeMergeNode in=%22b%22/%3E%3CfeMergeNode in=%22b%22/%3E%3CfeMergeNode in=%22SourceGraphic%22/%3E%3C/feMerge%3E%3C/filter%3E%3CradialGradient id=%22mantle%22 cx=%22.42%22 cy=%22.3%22 r=%22.8%22%3E%3Cstop offset=%220%22 stop-color=%22%232E5299%22/%3E%3Cstop offset=%22.55%22 stop-color=%22%2314213D%22/%3E%3Cstop offset=%221%22 stop-color=%22%230D162B%22/%3E%3C/radialGradient%3E%3C/defs%3E%3Crect width=%22512%22 height=%22512%22 rx=%22112%22 fill=%22%23FFD23F%22/%3E%3Cg transform=%22translate(56 40) scale(1.4)%22%3E%3Cpath d=%22M114 196 C104 228 90 236 96 264%22 fill=%22none%22 stroke=%22%2314213D%22 stroke-width=%2217%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M135 204 C132 236 120 250 127 278%22 fill=%22none%22 stroke=%22%2314213D%22 stroke-width=%2217%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M165 204 C168 236 180 250 173 278%22 fill=%22none%22 stroke=%22%2314213D%22 stroke-width=%2217%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M186 196 C196 228 210 236 204 264%22 fill=%22none%22 stroke=%22%2314213D%22 stroke-width=%2217%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M98 186 C66 206 40 212 30 192%22 fill=%22none%22 stroke=%22%2314213D%22 stroke-width=%2215%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M202 186 C232 206 252 198 258 174%22 fill=%22none%22 stroke=%22%2314213D%22 stroke-width=%2215%22 stroke-linecap=%22round%22/%3E%3Ccircle cx=%22100%22 cy=%22240%22 r=%223%22 fill=%22%232B4C8C%22/%3E%3Ccircle cx=%22126%22 cy=%22256%22 r=%223%22 fill=%22%232B4C8C%22/%3E%3Ccircle cx=%22174%22 cy=%22256%22 r=%223%22 fill=%22%232B4C8C%22/%3E%3Ccircle cx=%22200%22 cy=%22240%22 r=%223%22 fill=%22%232B4C8C%22/%3E%3Ccircle cx=%2260%22 cy=%22204%22 r=%223%22 fill=%22%232B4C8C%22/%3E%3Ccircle cx=%22240%22 cy=%22196%22 r=%223%22 fill=%22%232B4C8C%22/%3E%0A  %3Cpath d=%22M90 92 Q46 72 50 32 Q90 44 106 74 Z%22 fill=%22%2314213D%22 stroke=%22%2314213D%22 stroke-width=%226%22 stroke-linejoin=%22round%22/%3E%0A  %3Cpath d=%22M210 92 Q254 72 250 32 Q210 44 194 74 Z%22 fill=%22%2314213D%22 stroke=%22%2314213D%22 stroke-width=%226%22 stroke-linejoin=%22round%22/%3E%0A  %3Cpath d=%22M150 26 C208 26 224 96 224 150 C224 198 190 218 150 218 C110 218 76 198 76 150 C76 96 92 26 150 26 Z%22 fill=%22url(%23mantle)%22/%3E%0A  %3Cellipse cx=%22150%22 cy=%22182%22 rx=%2254%22 ry=%2230%22 fill=%22%232B4C8C%22 opacity=%22.45%22/%3E%0A  %3Cg filter=%22url(%23glow)%22%3E%3Cpath transform=%22translate(150 82) scale(1.05)%22 d=%22M4 -30 L-12 4 L0 4 L-6 30 L14 -8 L2 -8 L10 -30 Z%22 fill=%22%23FFD23F%22 stroke-linejoin=%22round%22/%3E%3Ccircle cx=%22104%22 cy=%22112%22 r=%226%22 fill=%22%23FFD23F%22/%3E%3Ccircle cx=%22196%22 cy=%22112%22 r=%226%22 fill=%22%23FFD23F%22/%3E%3Ccircle cx=%22116%22 cy=%2270%22 r=%224.5%22 fill=%22%23FFD23F%22/%3E%3Ccircle cx=%22184%22 cy=%2270%22 r=%224.5%22 fill=%22%23FFD23F%22/%3E%3Ccircle cx=%2292%22 cy=%22146%22 r=%223.5%22 fill=%22%233DDCF5%22/%3E%3Ccircle cx=%22208%22 cy=%22146%22 r=%223.5%22 fill=%22%233DDCF5%22/%3E%3C/g%3E%0A  %3Ccircle cx=%22124%22 cy=%22150%22 r=%2223%22 fill=%22%23fff%22/%3E%3Ccircle cx=%22176%22 cy=%22150%22 r=%2223%22 fill=%22%23fff%22/%3E%0A  %3Ccircle cx=%22128%22 cy=%22155%22 r=%2214%22 fill=%22%230B1020%22/%3E%3Ccircle cx=%22180%22 cy=%22155%22 r=%2214%22 fill=%22%230B1020%22/%3E%0A  %3Ccircle cx=%22122%22 cy=%22148%22 r=%225.5%22 fill=%22%23fff%22/%3E%3Ccircle cx=%22174%22 cy=%22148%22 r=%225.5%22 fill=%22%23fff%22/%3E%3Ccircle cx=%22133%22 cy=%22161%22 r=%222.5%22 fill=%22%23fff%22/%3E%3Ccircle cx=%22185%22 cy=%22161%22 r=%222.5%22 fill=%22%23fff%22/%3E%0A  %3Cellipse cx=%22102%22 cy=%22180%22 rx=%2211%22 ry=%226.5%22 fill=%22%23FF8FA3%22 opacity=%22.6%22/%3E%3Cellipse cx=%22198%22 cy=%22180%22 rx=%2211%22 ry=%226.5%22 fill=%22%23FF8FA3%22 opacity=%22.6%22/%3E%0A  %3Cpath d=%22M140 184 Q150 194 160 184%22 fill=%22none%22 stroke=%22%230B1020%22 stroke-width=%224.5%22 stroke-linecap=%22round%22/%3E%3C/g%3E%3C/svg%3E") center/contain no-repeat;border-radius:10px}
+.hd{border-bottom-color:var(--spark)}
+.btn{border-radius:999px}
+.btn.pri{background:var(--spark);border-color:var(--spark);color:var(--navy)}
+textarea,select,input:not([type=checkbox]):not([type=radio]):not([type=range]){border-radius:12px}
+.seg{border-radius:999px;overflow:hidden}.seg button.on{background:var(--spark);color:var(--navy)}
+#toast{border-radius:999px}
+.mode{border-radius:999px;overflow:hidden}.mode button.on{background:var(--spark);color:var(--navy)}
+.side{border-radius:22px}
+.drop{border-radius:18px}
+.pad{border-radius:14px}
 </style>
 </head>
 <body>
