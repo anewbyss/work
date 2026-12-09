@@ -18,7 +18,8 @@ test('Reader settings offers Anthropic, OpenCode and Hermes, and saves the choic
   await expect(page.locator('#sa-mrow')).toBeHidden();
   await sel.selectOption('nous');
   await expect(page.locator('#sa-model')).toHaveValue('Hermes-4-70B');
-  await expect(page.locator('#sa-pinfo')).toContainText('cannot type up handwriting');
+  await expect(page.locator('#sa-pinfo')).toContainText('read on this device first');
+  await expect(page.locator('#sa-pinfo')).toContainText('never the picture');
   await sel.selectOption('opencode');
   await page.locator('#sa-key').fill('zen-key');
   await page.locator('#sa-save').click();
@@ -51,18 +52,41 @@ test('OpenCode Zen types up a page through the OpenAI-style API', async ({ page 
   errors.assert();
 });
 
-test('Hermes cannot see images: typing up is off and says why, and the agenda can still be tidied', async ({ page }) => {
+test('Hermes: handwriting is read on this device, then Hermes fixes the text (only text is sent)', async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = watchErrors(page);
   await quietNetwork(page);
-  const calls = await chatStandIn(page, 'inference-api.nousresearch.com', JSON.stringify({ title: 'Tidy sync', goal: '', items: [{ title: 'Budget', minutes: 10, type: 'decide' }], actions: [] }));
+  const calls = await chatStandIn(page, 'inference-api.nousresearch.com', 'Buy milk and eggs\nCall Sam on Friday');
   await page.goto('ink-to-text/');
   await expect(page.locator('#icv')).toBeVisible();
   await choose(page, 'nous', '');
   await page.reload();
   await expect(page.locator('#sa-btn')).toHaveText('Reader: Hermes');
-  await expect(page.locator('#iGo')).toBeDisabled();
-  await expect(page.locator('#iMsg')).toContainText('cannot see images');
+  await expect(page.locator('#iGo')).toBeEnabled();
+  // a page of writing, as the app sends it
+  const text = await page.evaluate(async () => {
+    const c = document.createElement('canvas'); c.width = 1400; c.height = 360;
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    g.fillStyle = '#111'; g.font = '64px sans-serif'; g.fillText('Buy milk and eggs', 60, 120); g.fillText('Call Sam on Friday', 60, 230);
+    const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+    return (await (await window.claude.use('sample'))('Type up this page. Mark a word as {{best guess|alternative}}.', { images: [blob] })).text;
+  });
+  expect(text).toBe('Buy milk and eggs\nCall Sam on Friday');
+  expect(calls).toHaveLength(1);
+  const sent = calls[0].body.messages[0].content;
+  expect(typeof sent).toBe('string'); // text only: no picture leaves the device
+  expect(sent).toMatch(/milk/i);
+  expect(sent).toContain('Type up this page');
+  expect(calls[0].body.model).toBe('Hermes-4-70B');
+  errors.assert();
+});
 
+test('Hermes tidies typed notes into an agenda', async ({ page }) => {
+  await quietNetwork(page);
+  const calls = await chatStandIn(page, 'inference-api.nousresearch.com', JSON.stringify({ title: 'Tidy sync', goal: '', items: [{ title: 'Budget', minutes: 10, type: 'decide' }], actions: [] }));
   await page.goto('agenda-desk/');
+  await choose(page, 'nous', '');
+  await page.reload();
   const refine = page.locator('#bRefine');
   await expect(refine).toHaveText('Refine with your reader');
   await refine.click();

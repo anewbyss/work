@@ -6,12 +6,12 @@ test('start page links to both apps and opens Reader settings', async ({ page })
   const errors = watchErrors(page);
   await quietNetwork(page);
   await page.goto('./');
-  await expect(page.locator('h1')).toContainText('Run the');
+  await expect(page.locator('h1')).toContainText('typed up');
   await expect(page.locator('#sa-btn')).toHaveCount(0); // the start page has its own button
   await page.click('#setKey');
   await expect(page.locator('#sa-dlg')).toBeVisible();
   await page.click('#sa-close');
-  await page.click('.cta a[href="ink-to-text/"]');
+  await page.click('.apps a[href="ink-to-text/"]');
   await expect(page).toHaveTitle(/SparkInk Notes/);
   errors.assert();
 });

@@ -15,7 +15,8 @@
     anthropic: { name: 'Anthropic (Claude)', short: 'Claude', vision: true, keyHint: 'sk-ant-…', where: 'console.anthropic.com' },
     opencode: { name: 'OpenCode Zen', short: 'OpenCode', vision: true, url: 'https://opencode.ai/zen/v1/chat/completions', keyHint: 'OpenCode Zen API key', where: 'opencode.ai/zen', model: '',
       modelHint: 'Model ID from opencode.ai/zen. Pick one that can read images.' },
-    nous: { name: 'Hermes (Nous Research)', short: 'Hermes', vision: false, url: 'https://inference-api.nousresearch.com/v1/chat/completions', keyHint: 'Nous Portal API key', where: 'portal.nousresearch.com', model: 'Hermes-4-70B',
+    // Hermes reads text only: handwriting is read on this device first, then Hermes fixes what was misread
+    nous: { name: 'Hermes (Nous Research)', short: 'Hermes', vision: true, viaDevice: true, url: 'https://inference-api.nousresearch.com/v1/chat/completions', keyHint: 'Nous Portal API key', where: 'portal.nousresearch.com', model: 'Hermes-4-70B',
       modelHint: 'Hermes model ID, for example Hermes-4-70B or Hermes-4-405B.' }
   };
   // With no choice saved, the free on-device reader is used; a key saved before readers could be chosen is Anthropic's
@@ -129,7 +130,7 @@
     if (/Write a short profile/.test(prompt)) return { text: '- Read on this device by a handwriting model that reads every writer the same way and cannot learn letter shapes.', truncated: false };
     await hwReader();
     // unsure words are marked {{like this}} when the app asks, so they can be checked
-    const paged = imgs.length > 1 && /=== Page/.test(prompt), marks = /\{\{best guess/.test(prompt), out = [];
+    const paged = imgs.length > 1 && /=== Page/.test(prompt), marks = o.marks || /\{\{best guess/.test(prompt), out = [];
     for (let n = 0; n < imgs.length; n++) {
       if (o.signal && o.signal.aborted) throw { code: 'cancelled' };
       const page = await pagePixels(imgs[n]), lines = [];
@@ -187,9 +188,23 @@
     }
   }
   // OpenCode Zen and Nous Research: OpenAI-style chat completions
+  /* ---- Hermes and handwriting: read on this device, then Hermes fixes the text. Only text is sent, never the picture. ---- */
+  const FIX = 'The handwriting below was read line by line by a handwriting reader on the device, which makes mistakes: ' +
+    'misread or swapped letters, words run together, stray marks read as punctuation, and now and then a garbled line. ' +
+    'Words it was unsure of are marked {{like this}}. Work out what the writer most likely wrote, using the other lines as context, ' +
+    'and keep the lines, their order and any "=== Page N ===" headings. Do not add anything that is not in the writing. ' +
+    'A line that is only noise can be left out.\n\nThen give the final text as these instructions ask:\n---\n';
+  async function sampleFixed(id, key, prompt, o) {
+    if (/Write a short profile/.test(prompt)) return sampleLocal(prompt, o);
+    const read = await sampleLocal(prompt, Object.assign({}, o, { marks: true }));
+    const raw = read.text.trim();
+    if (!raw || raw === 'NO_TEXT') return { text: /NO_TEXT/.test(prompt) ? 'NO_TEXT' : '', truncated: false };
+    return sampleChat(id, key, FIX + prompt + '\n---\n\nWhat the reader read:\n' + raw, Object.assign({}, o, { images: [] }));
+  }
   async function sampleChat(id, key, prompt, o) {
     const P = PROVIDERS[id], model = modelFor(id);
     if (!model) throw { code: 'invalid_argument', message: 'Choose a model in Reader settings.' };
+    if ((o.images || []).length && P.viaDevice) return sampleFixed(id, key, prompt, o);
     if ((o.images || []).length && !P.vision) throw { code: 'invalid_argument', message: P.short + ' cannot see images. Choose another reader in Reader settings.' };
     const content = [];
     for (const im of o.images || []) { const x = await toImage(im); content.push({ type: 'image_url', image_url: { url: 'data:' + x.source.media_type + ';base64,' + x.source.data } }) }
@@ -302,7 +317,7 @@
       const P = PROVIDERS[sel.value]; k.placeholder = P.keyHint || ''; mrow.hidden = sel.value === 'anthropic' || !!P.local; krow.hidden = !!P.local;
       if (P.local) { info.textContent = 'Free and private: pages are read on this device and never sent. The first use downloads the reader (about 95 MB, best on Wi-Fi); after that it works offline. Reads clear handwriting line by line; check names and crowded parts.'; return }
       m.value = sel.value === cur ? modelFor(sel.value) : (P.model || ''); m.placeholder = sel.value === 'nous' ? 'Hermes-4-70B' : 'Model ID';
-      info.textContent = (P.vision ? 'Reads handwriting, photos and PDFs.' : 'Hermes models read text only, so they cannot type up handwriting. They can tidy typed notes into an agenda.') + ' Get a key at ' + P.where + '.' +
+      info.textContent = (P.viaDevice ? 'Handwriting is read on this device first (a one-time download of about 95 MB), then Hermes fixes misread words and tidies the text. Only the text goes to Nous Research, never the picture. Hermes also tidies typed notes into an agenda.' : 'Reads handwriting, photos and PDFs.') + ' Get a key at ' + P.where + '.' +
         (sel.value === 'anthropic' ? '' : ' ' + (P.modelHint || ''));
       if (sel.value !== cur && /^•+$/.test(k.value)) k.value = '';
     };
