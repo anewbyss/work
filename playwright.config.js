@@ -1,10 +1,12 @@
-// Browser tests run against the built site (dist/). WebKit stands in for Safari on iPad, where most people
-// use these apps; Chromium covers desktop browsers. Set E2E_PROJECTS=chromium to run only Chromium.
+// Browser tests run against the built site (dist/) in the three browser engines: Chromium (Chrome, Edge),
+// WebKit (Safari on Mac, iPad and iPhone) and Firefox. Set E2E_PROJECTS=chromium to run only Chromium.
 import { defineConfig, devices } from '@playwright/test';
 
 const all = [
   { name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 860 } } },
   { name: 'ipad-webkit', use: { ...devices['iPad Pro 11 landscape'] } },
+  { name: 'safari', use: { ...devices['Desktop Safari'], viewport: { width: 1280, height: 860 } } },
+  { name: 'firefox', use: { ...devices['Desktop Firefox'], viewport: { width: 1280, height: 860 } } },
 ];
 const only = (process.env.E2E_PROJECTS || '').split(',').filter(Boolean);
 

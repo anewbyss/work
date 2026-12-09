@@ -16,7 +16,7 @@ Everything is saved in the browser on the device (IndexedDB) and works offline. 
 | `scripts/build.mjs` | Builds `dist/`: the site you host |
 | `scripts/check.mjs` | Release checks (see below) |
 | `scripts/licence.mjs` | Makes signing keys and issues licence keys |
-| `tests/unit`, `tests/e2e` | Node unit tests; Playwright tests in Chrome and iPad Safari |
+| `tests/unit`, `tests/e2e` | Node unit tests; Playwright tests in Chrome, Safari (Mac and iPad) and Firefox |
 | `docs/RELEASING.md` | How to release, and the checklist for starting to sell |
 
 ## Commands

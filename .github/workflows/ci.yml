@@ -24,14 +24,14 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium webkit
+      - run: npx playwright install --with-deps chromium webkit firefox
       - name: Build
         run: npm run build
       - name: Release checks (old Safari, secrets, hosts, sizes, licence config)
         run: npm run check
       - name: Unit tests
         run: npm run test:unit
-      - name: Browser tests (Chrome and iPad Safari)
+      - name: Browser tests (Chrome, Safari on Mac and iPad, Firefox)
         run: npm run test:e2e
       - uses: actions/upload-artifact@v4
         if: failure()
