@@ -57,6 +57,7 @@ details.hwp{margin-top:10px}details.hwp summary{cursor:pointer;font-weight:700;m
 .mode button+button{border-left:2px solid var(--ink)}
 .mode button.on{background:var(--ink);color:var(--bg)}
 .pad{position:relative;height:340px;border:1px solid var(--line);background:linear-gradient(to right,transparent 38px,color-mix(in srgb,var(--red) 45%,transparent) 38px 40px,transparent 40px),repeating-linear-gradient(to bottom,var(--bg) 0 33px,var(--line) 33px 34px);cursor:crosshair}
+#hwErase[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .pad canvas{position:absolute;inset:0;width:100%;height:100%;color:var(--ink);touch-action:none}
 .pad .ph{position:absolute;left:52px;top:6px;color:var(--grey);font-size:14px;pointer-events:none}
 .pt{margin-top:8px}
@@ -211,7 +212,7 @@ textarea,select,input:not([type=checkbox]):not([type=radio]):not([type=range]){b
       <div id="pDraw" hidden>
         <div class="tline" id="tLine" hidden><small id="tNum"></small><b id="tTxt"></b><div class="row"><button class="btn sm pri" type="button" id="tNext">Next line</button><button class="btn q sm" type="button" id="tCheck">Check my handwriting</button><button class="btn q sm" type="button" id="tQuit">Cancel test</button></div></div>
         <div class="pad" id="pad"><span class="ph" id="padPh">Write with a finger, stylus or mouse</span><canvas id="cv" aria-label="Handwriting pad"></canvas></div>
-        <div class="row pt"><button class="btn q sm" type="button" id="hwUndo">Undo stroke</button><button class="btn q sm" type="button" id="hwClear">Clear</button><button class="btn q sm" type="button" id="hwPage">Save page, start new</button><label class="pen">Pen<input type="range" id="hwSize" min="1" max="6" step="0.5" value="2.5"></label></div>
+        <div class="row pt"><button class="btn q sm" type="button" id="hwErase" aria-pressed="false" title="Swap pen and eraser (X). Stands in for Apple Pencil double-tap, which web pages do not receive.">Eraser</button><button class="btn q sm" type="button" id="hwUndo">Undo stroke</button><button class="btn q sm" type="button" id="hwClear">Clear</button><button class="btn q sm" type="button" id="hwPage">Save page, start new</button><label class="pen">Pen<input type="range" id="hwSize" min="1" max="6" step="0.5" value="2.5"></label></div>
       </div>
       <div id="pPhoto" hidden>
         <label class="drop" id="drop"><input type="file" id="ph" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden><span>Drop photos of handwritten notes, or <u>choose files</u></span><small>Notebook pages, whiteboards, sticky notes. You can also paste an image.</small></label>
@@ -778,9 +779,14 @@ cv.addEventListener('pointerdown',e=>{
   else if(e.pointerType==='touch'&&(sawPen||e.width>44||e.height>44)){e.preventDefault();return}
   if(cur)return;
   // A pen's eraser end (Apple Pencil Pro squeeze aside, Wacom and Surface pens) or side button (S Pen) erases
-  if(e.pointerType==='pen'&&(e.buttons&34)){e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}erId=e.pointerId;erase(pt(e));return}
+  if((padErase&&e.button<=0)||(e.pointerType==='pen'&&(e.buttons&34))){e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}erId=e.pointerId;erase(pt(e));return}
   e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}curId=e.pointerId;curType=e.pointerType;cur={w:+$('#hwSize').value,p:[pt(e)]};strokes.push(cur);paint(cx,cur,getComputedStyle(cv).color);$('#padPh').hidden=true});
-let erId=null;
+let erId=null,padErase=false;
+// The Eraser button (or X on a keyboard) stands in for Apple Pencil double-tap, which Safari does not pass to web pages
+function setPadErase(on){padErase=on;const b=$('#hwErase');b.setAttribute('aria-pressed',String(on));b.textContent=on?'Pen':'Eraser';b.classList.toggle('on',on)}
+$('#hwErase').onclick=()=>setPadErase(!padErase);
+document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)||!cv.offsetParent)return;
+  if(e.key.toLowerCase()==='x'){setPadErase(!padErase)}else if(e.key.toLowerCase()==='e'){setPadErase(true)}else if(e.key.toLowerCase()==='p'){setPadErase(false)}});
 // Some browsers return no coalesced events (older Android WebViews, synthetic events): fall back to the event itself
 const co=e=>{const l=e.getCoalescedEvents?e.getCoalescedEvents():[];return l.length?l:[e]};
 function erase([x,y]){const n=strokes.length;strokes=strokes.filter(s=>!s.p.some(([a,b])=>Math.hypot(a-x,b-y)<14));if(strokes.length!==n){redraw();$('#padPh').hidden=strokes.length>0}}

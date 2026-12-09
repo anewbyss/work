@@ -133,6 +133,9 @@ details.hs summary::-webkit-details-marker{display:none}
 #iov{pointer-events:none}
 .ipad .ph{position:absolute;left:0;right:0;top:38%;display:grid;place-items:center;pointer-events:none;text-align:center;padding:20px}
 .ipad .ph span{background:var(--bg);color:var(--grey);padding:8px 14px;font-size:15px}
+/* Quick swap: stands in for Apple Pencil double-tap/squeeze, which Safari does not pass to web pages */
+.qswap{position:absolute;left:12px;bottom:12px;z-index:3;width:56px;height:56px;border-radius:50%;border:2px solid var(--ink);background:var(--bg,#fff);color:var(--ink);font:700 12px/1.1 system-ui,sans-serif;display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.18);touch-action:manipulation;padding:0}
+.qswap[aria-pressed=true]{background:var(--ink);color:var(--bg,#fff)}
 .selbar{position:absolute;display:flex;background:var(--ink);z-index:3;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 .selbar button{min-height:42px;background:none;color:var(--bg);border:0;font:700 14px Archivo,system-ui,sans-serif;padding:0 12px;cursor:pointer}
 .selbar button+button{border-left:1px solid color-mix(in srgb,var(--bg) 30%,transparent)}
@@ -229,7 +232,7 @@ textarea,select,input:not([type=checkbox]):not([type=radio]):not([type=range]){b
         <label>Push<select id="iPushSel"><option value="natural">Natural</option><option value="light">Light touch</option><option value="firm">Firm hand</option><option value="off">Off: even line</option></select></label>
         <div class="mw full"><span>Push now</span><span class="meter"><i id="iMeter"></i></span><small id="iPsrc">Write to test</small></div>
         <label class="chk full"><input type="checkbox" id="iFinger"> Fingers write until a pen is used (Apple Pencil, S Pen, Wacom, Surface Pen or any active stylus). Tick again to let fingers write after using a pen.</label>
-        <p class="hint full">With a pen, fingers scroll and pinch to zoom. The pen's eraser end or side button erases. Two-finger tap undoes, three-finger tap redoes.</p>
+        <p class="hint full">With a pen, fingers scroll and pinch to zoom. The pen's eraser end or side button erases. Apple Pencil double-tap and squeeze do not reach web pages, so tap the round button at the page corner to swap pen and eraser, or press X on a keyboard (hold Space to erase). Two-finger tap undoes, three-finger tap redoes.</p>
         <div class="full"><div class="row"><button class="btn q sm" type="button" id="iCal">Calibrate placement</button><button class="btn q sm" type="button" id="iCalR">Reset</button></div><p class="hint" id="iCalTxt" style="margin-top:6px"></p></div>
       </div>
     </details>
@@ -243,6 +246,7 @@ textarea,select,input:not([type=checkbox]):not([type=radio]):not([type=range]){b
         <div class="ph" id="iPh"><span>Write here. Pencil writes; fingers scroll and zoom.</span></div>
         <canvas id="icv" aria-label="Notebook page"></canvas><canvas id="iov" aria-hidden="true"></canvas>
         <div class="selbar" id="selbar" hidden><button type="button" id="selDel">Delete</button><button type="button" id="selDup">Duplicate</button><button type="button" id="selCol">Use pen colour</button><button type="button" id="selDone">Done</button></div>
+        <button type="button" class="qswap" id="qSwap" aria-pressed="false" title="Swap pen and eraser (X). Hold Space to erase.">Eraser</button>
         <div class="pnum" id="pnum"></div>
         <div class="drop" id="drop" hidden><span>Drop photos or PDFs to add them as pages</span></div>
       </div>
@@ -527,10 +531,15 @@ $('#nbv').addEventListener('drop',e=>{if(!hasFiles(e))return;e.preventDefault();
 $('#iPaper').onchange=e=>{pg().paper=e.target.value;savePage(CUR.nb,pg());iDraw();thumbSoon()};
 
 /* ---------- tools ---------- */
+// One tap swaps the drawing tool and the eraser, as Apple Pencil double-tap does in native apps
+let lastTool='pen',spaceFrom=null;
+function swapTool(){if(set.tool==='erase')set.tool=lastTool||'pen';else{lastTool=set.tool;set.tool='erase'}renderTools();saveSet()}
 function renderTools(){document.querySelectorAll('#tools [data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===set.tool));
+  const qs=$('#qSwap');if(qs){const er=set.tool==='erase';qs.setAttribute('aria-pressed',String(er));qs.textContent=er?({hl:'Marker',lasso:'Lasso'}[lastTool]||'Pen'):'Eraser';qs.setAttribute('aria-label',er?'Back to '+qs.textContent.toLowerCase():'Eraser')}
   const h=set.tool==='hl',pal=h?HL:INK,cur=h?set.hl:set.ink;
   $('#sw').style.visibility=set.tool==='pen'||h?'visible':'hidden';$('#sw').innerHTML=pal.map((c,i)=>`<button type="button" class="swb${i===cur?' on':''}" data-c="${i}" aria-label="${h?'Highlighter':'Ink'} colour ${i+1}" style="--sw:${c||'var(--ink)'}"></button>`).join('');
   $('#ipad').dataset.tool=set.tool;if(set.tool!=='lasso'&&sel){sel=null;$('#selbar').hidden=true;queue()}}
+$('#qSwap').addEventListener('click',e=>{e.preventDefault();swapTool()});
 $('#tools').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b){set.tool=b.dataset.t;renderTools();saveSet()}});
 $('#sw').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;if(set.tool==='hl')set.hl=+b.dataset.c;else set.ink=+b.dataset.c;renderTools();saveSet()});
 $('#iSize').value=set.size;$('#iSize').oninput=e=>{set.size=+e.target.value;saveSet()};
@@ -939,8 +948,12 @@ document.addEventListener('keydown',e=>{if($('#nbv').hidden)return;const typing=
   if(mod&&e.key==='Enter'){e.preventDefault();iConvert(false);return}if(typing)return;
   if(mod&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?redo():undo()}else if(mod&&e.key.toLowerCase()==='y'){e.preventDefault();redo()}
   else if(!mod&&'phel'.includes(e.key)&&e.key){set.tool={p:'pen',h:'hl',e:'erase',l:'lasso'}[e.key];renderTools();saveSet()}
+  else if(!mod&&e.key.toLowerCase()==='x'){swapTool()}
+  else if(!mod&&e.key===' '){e.preventDefault();if(!e.repeat&&set.tool!=='erase'){spaceFrom=set.tool;set.tool='erase';renderTools()}}
   else if(e.key==='+'||e.key==='='){$('#zIn').click()}else if(e.key==='-'){$('#zOut').click()}
   else if(e.key==='Escape'&&sel){$('#selDone').click()}});
+// Holding Space erases until it is let go (the tool is not saved, so a reload never sticks on the eraser)
+document.addEventListener('keyup',e=>{if(e.key===' '&&spaceFrom){set.tool=spaceFrom;spaceFrom=null;renderTools()}});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')flush()});
 window.addEventListener('pagehide',flush);
 

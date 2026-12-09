@@ -123,3 +123,42 @@ for (const [pen, buttons] of [['eraser end (Wacom, Surface)', 32], ['side button
     errors.assert();
   });
 }
+
+// Apple Pencil double-tap and squeeze never reach web pages, so one tap on a button (or a key) swaps pen and eraser
+test('Pencil stand-ins: the corner button, X and holding Space swap pen and eraser', async ({ page }) => {
+  const errors = watchErrors(page);
+  await quietNetwork(page);
+  await page.goto('ink-to-text/');
+  await expect(page.locator('#icv')).toBeVisible();
+  const swap = page.locator('#qSwap');
+  await expect(swap).toHaveText('Eraser');
+  await swap.click();
+  await expect(swap).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#tools [data-t="erase"]')).toHaveClass(/on/);
+  await swap.click();
+  await expect(page.locator('#tools [data-t="pen"]')).toHaveClass(/on/);
+  await page.locator('#tools [data-t="hl"]').click();
+  await page.keyboard.press('x');
+  await expect(swap).toHaveText('Marker');
+  await page.keyboard.press('x');
+  await expect(page.locator('#tools [data-t="hl"]')).toHaveClass(/on/);
+  await page.keyboard.down(' ');
+  await expect(page.locator('#tools [data-t="erase"]')).toHaveClass(/on/);
+  await page.keyboard.up(' ');
+  await expect(page.locator('#tools [data-t="hl"]')).toHaveClass(/on/);
+
+  // on the Agenda pad, the Eraser button turns any pen into an eraser
+  await page.goto('agenda-desk/');
+  await page.locator('[data-m="draw"]').click();
+  await expect.poll(() => page.evaluate(() => document.querySelector('#cv').width)).not.toBe(300);
+  const ink = () => page.evaluate(() => { const el = document.querySelector('#cv'), d = el.getContext('2d').getImageData(0, 0, el.width, el.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n });
+  await contact(page, '#cv', { type: 'pen', id: 41, from: [0.2, 0.4], to: [0.6, 0.4] });
+  expect(await ink()).toBeGreaterThan(0);
+  await page.locator('#hwErase').click();
+  await expect(page.locator('#hwErase')).toHaveAttribute('aria-pressed', 'true');
+  await contact(page, '#cv', { type: 'pen', id: 42, from: [0.4, 0.2], to: [0.4, 0.6], steps: 30 });
+  expect(await ink()).toBe(0);
+  await page.keyboard.press('x');
+  await expect(page.locator('#hwErase')).toHaveAttribute('aria-pressed', 'false');
+  errors.assert();
+});
