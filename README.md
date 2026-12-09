@@ -5,7 +5,12 @@ Two browser apps that work on their own, with no Claude account:
 - **SparkInk Notes**: handwriting notebooks. Write with a finger or pencil, import photos or PDFs, and type pages up. Drawn tables, diagrams, charts and checkboxes come through as tables, lists and figure notes.
 - **SparkInk Agenda**: meeting agendas, with SparkInk Notes built in as a tab, so handwritten notes go straight into an agenda. The Tracker keeps action items from every meeting, flags overdue ones and carries open ones into the next agenda.
 
-Everything is saved in the browser on the device (IndexedDB) and works offline. Typing up handwriting uses the person's own Anthropic API key, set in **Reader settings**. Nothing else leaves the device.
+Everything is saved in the browser on the device (IndexedDB) and works offline. Typing up handwriting is chosen in **Reader settings**:
+
+- **On this device (Tesseract)**: free, no key, nothing leaves the device, works offline after a one-time download of about 7 MB (served from `ocr/` on this site). Good with neat print, rough with joined-up writing; unsure words are marked to check. It cannot tidy text, so Refine is hidden.
+- **Your own API key**: Anthropic (Claude), OpenCode Zen, or Hermes from Nous Research (text only: it can tidy typed notes but cannot read handwriting).
+
+**Pens and tablets.** Drawing uses Pointer Events, so any active pen works the same way: Apple Pencil on iPad, S Pen and other styluses on Android, Wacom, Surface and other Windows Ink pens, and drawing tablets on Mac and PC. Pressure is used where the pen reports it. The eraser end (Wacom, Surface) or side button (S Pen) erases. Once a pen has been used, a resting hand never draws; fingers scroll and zoom instead. Passive rubber-tip styluses look like a finger to the browser: tick "Fingers write" in Notes to use one.
 
 ## Layout
 

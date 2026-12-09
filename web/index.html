@@ -125,7 +125,7 @@ h2{font-weight:900;font-stretch:120%;letter-spacing:-.03em;line-height:.95;font-
 .st h4{margin:0 0 6px;font-size:20px;font-weight:800}.st p{margin:0;color:#bdb8ae}
 .st kbd{font:700 13px var(--f);border:1.5px solid #6b6b6b;border-bottom-width:3px;padding:1px 7px;border-radius:4px;color:var(--ink)}
 /* reader */
-.reader{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:8px}
+.reader{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:8px}
 .opt{border:2px solid var(--ink);padding:24px}
 .opt.k{background:var(--ink);color:var(--dark)}
 .opt h4{margin:0 0 8px;font-size:24px;font-weight:900;font-stretch:115%;letter-spacing:-.02em}
@@ -183,7 +183,7 @@ h1{font-weight:700;line-height:.92}h2,.app h3,.big{font-weight:700}
   <div class="hero">
     <div>
       <h1>Write it<br>by <span class="h">hand.</span><br>Run the<br>meeting.</h1>
-      <p class="lede">Scribble notes with Apple Pencil. Get clean typed text, real tables and a timed agenda with owners. Two apps that run on your device: no account, no sign-in, offline.</p>
+      <p class="lede">Scribble notes with Apple Pencil, S Pen or any stylus. Get clean typed text, real tables and a timed agenda with owners. Two apps that run on your device: no account, no sign-in, offline.</p>
       <div class="cta">
         <a class="btn p" href="ink-to-text/">Open SparkInk Notes <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"/></svg></a>
         <a class="btn s" href="agenda-desk/">Open SparkInk Agenda</a>
@@ -211,8 +211,8 @@ h1{font-weight:700;line-height:.92}h2,.app h3,.big{font-weight:700}
 </div>
 
 <div class="mqw"><div class="mq" aria-hidden="true"><div>
-  <span>Apple Pencil</span><span>Tables &amp; diagrams</span><span>Timed agendas</span><span>Works offline</span><span>No account</span><span>PDF · Word · Google Docs</span><span>Photo &amp; PDF import</span>
-  <span>Apple Pencil</span><span>Tables &amp; diagrams</span><span>Timed agendas</span><span>Works offline</span><span>No account</span><span>PDF · Word · Google Docs</span><span>Photo &amp; PDF import</span>
+  <span>Apple Pencil · S Pen · Wacom</span><span>Free on-device reading</span><span>Tables &amp; diagrams</span><span>Timed agendas</span><span>Works offline</span><span>No account</span><span>PDF · Word · Google Docs</span><span>Photo &amp; PDF import</span>
+  <span>Apple Pencil · S Pen · Wacom</span><span>Free on-device reading</span><span>Tables &amp; diagrams</span><span>Timed agendas</span><span>Works offline</span><span>No account</span><span>PDF · Word · Google Docs</span><span>Photo &amp; PDF import</span>
 </div></div></div>
 
 <div class="wrap">
@@ -257,8 +257,9 @@ h1{font-weight:700;line-height:.92}h2,.app h3,.big{font-weight:700}
 
   <section>
     <p class="kick rv">Turning ink into text</p>
-    <h2 class="rv">Two ways to read your handwriting.</h2>
+    <h2 class="rv">Three ways to read your handwriting.</h2>
     <div class="reader">
+      <div class="opt rv"><span class="lab">Free · any device, offline</span><h4>On this device</h4><p>Choose Tesseract in Reader settings. Pages are read in your browser and never sent anywhere; no key, no account. Best with neat print, rougher with joined-up writing.</p></div>
       <div class="opt rv"><span class="lab">Free · built into iPad</span><h4>Scribble</h4><p>Write with Apple Pencil directly in any text box, the typed-text panel or the notes box, and iPad converts it on the device.</p></div>
       <div class="opt k rv"><span class="lab">Optional · your own key</span><h4>Type up whole pages</h4><p>Pages, photos and PDFs, including tables and diagrams, read by Claude using your own Anthropic API key. The key stays in this browser; pages you convert go to Anthropic and are billed to your API account.</p><button type="button" id="setKey">Reader settings</button></div>
     </div>
