@@ -162,3 +162,46 @@ test('Pencil stand-ins: the corner button, X and holding Space swap pen and eras
   await expect(page.locator('#hwErase')).toHaveAttribute('aria-pressed', 'false');
   errors.assert();
 });
+
+// A hand touch on a button, as an iPad sends it: pointerdown, pointerup, then the click the browser makes
+const tapWithHand = (page, sel, { id, size = 10 }) => page.evaluate(({ sel, id, size }) => {
+  const el = document.querySelector(sel), r = el.getBoundingClientRect();
+  const o = { bubbles: true, cancelable: true, composed: true, pointerId: id, pointerType: 'touch', isPrimary: false, width: size, height: size, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+  el.dispatchEvent(new PointerEvent('pointerdown', { ...o, buttons: 1 }));
+  el.dispatchEvent(new PointerEvent('pointerup', o));
+  el.dispatchEvent(new PointerEvent('click', o));
+}, { sel, id, size });
+
+test('The hand resting beside the pen never presses buttons; a fingertip still can', async ({ page }) => {
+  const errors = watchErrors(page);
+  await quietNetwork(page);
+  await page.goto('ink-to-text/');
+  await expect(page.locator('#icv')).toBeVisible();
+  const swap = page.locator('#qSwap');
+  // writing: the pen is down on the page and the side of the hand lands on the corner button
+  await contact(page, '#icv', { type: 'pen', id: 51, from: [0.2, 0.3], to: [0.4, 0.32], lift: false });
+  await tapWithHand(page, '#qSwap', { id: 61 });
+  await expect(swap).toHaveAttribute('aria-pressed', 'false');
+  await lift(page, '#icv', 'pen', 51, [0.4, 0.32]);
+  // a palm (a broad contact) is ignored even with the pen lifted
+  await page.waitForTimeout(400);
+  await tapWithHand(page, '#qSwap', { id: 62, size: 60 });
+  await expect(swap).toHaveAttribute('aria-pressed', 'false');
+  // a fingertip a moment after writing works as usual
+  await page.waitForTimeout(400);
+  await tapWithHand(page, '#qSwap', { id: 63 });
+  await expect(swap).toHaveAttribute('aria-pressed', 'true');
+
+  // the Agenda pad: the same while writing there
+  await page.goto('agenda-desk/');
+  await page.locator('[data-m="draw"]').click();
+  await expect.poll(() => page.evaluate(() => document.querySelector('#cv').width)).not.toBe(300);
+  await contact(page, '#cv', { type: 'pen', id: 52, from: [0.2, 0.4], to: [0.5, 0.4], lift: false });
+  await tapWithHand(page, '#hwErase', { id: 64 });
+  await expect(page.locator('#hwErase')).toHaveAttribute('aria-pressed', 'false');
+  await lift(page, '#cv', 'pen', 52, [0.5, 0.4]);
+  await page.waitForTimeout(400);
+  await tapWithHand(page, '#hwErase', { id: 65 });
+  await expect(page.locator('#hwErase')).toHaveAttribute('aria-pressed', 'true');
+  errors.assert();
+});

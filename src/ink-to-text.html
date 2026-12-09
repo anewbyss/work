@@ -282,6 +282,34 @@ textarea,select,input:not([type=checkbox]):not([type=radio]):not([type=range]){b
 <div id="toast" role="status"></div>
 
 <script>
+/* Hand guard. While the pen writes, the side of the hand rests on the screen. Outside the writing area (where each
+   canvas has its own palm rejection) a touch then must not press a button, scroll the page or start selecting text.
+   A hand touch is ignored while the pen is down and for a moment after it lifts, and a broad contact (a palm) is
+   always ignored once this device has been used with a pen. Pen taps and ordinary fingertip taps are unaffected. */
+(function(){
+  let down=0,up=-1e9,palmAt=-1e9;const palms=new Set();
+  const seen=()=>{try{return localStorage.getItem('inkdesk.pen')==='1'}catch(_){return false}};
+  const ink=t=>!!(t&&t.closest&&t.closest('canvas'));
+  const busy=t=>down>0||t-up<300;
+  const stop=e=>{e.preventDefault();e.stopImmediatePropagation()};
+  const penEnd=e=>{if(e.pointerType==='pen'){down=Math.max(0,down-1);up=e.timeStamp}};
+  addEventListener('pointerdown',e=>{
+    if(e.pointerType==='pen'){down++;return}
+    if(e.pointerType!=='touch'||ink(e.target))return;
+    if(busy(e.timeStamp)||(seen()&&(e.width>44||e.height>44))){palms.add(e.pointerId);palmAt=e.timeStamp;stop(e)}},true);
+  for(const n of['pointermove','pointerup','pointercancel'])addEventListener(n,e=>{
+    if(n!=='pointermove')penEnd(e);
+    if(e.pointerType==='touch'&&palms.has(e.pointerId)){if(n!=='pointermove'){palms.delete(e.pointerId);palmAt=e.timeStamp}stop(e)}},true);
+  // touches (Safari, Chrome): stopping these is what prevents the tap, the scroll and the text selection
+  const hand=e=>![...e.changedTouches].every(t=>t.touchType==='stylus');
+  for(const n of['touchstart','touchmove'])addEventListener(n,e=>{
+    if(!hand(e)||ink(e.target))return;
+    if(busy(e.timeStamp)||palms.size||e.timeStamp-palmAt<120)stop(e)},{capture:true,passive:false});
+  // and a click the browser still makes from a palm's touch
+  addEventListener('click',e=>{if(e.pointerType==='touch'&&!ink(e.target)&&(palms.size||e.timeStamp-palmAt<300||busy(e.timeStamp)))stop(e)},true);
+})();
+</script>
+<script>
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
