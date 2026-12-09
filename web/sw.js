@@ -25,7 +25,7 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(req.url);
   const m = url.pathname.match(/\/_blob\/([\w-]+)$/);
   if (m && url.origin === location.origin) {
-    e.respondWith(blob(m[1]).then((b) => (b ? new Response(b, { headers: { "content-type": b.type || "image/jpeg" } }) : new Response("", { status: 404 }))));
+    e.respondWith(blob(m[1]).then((b) => (b ? new Response(b instanceof Blob ? b : b.data, { headers: { "content-type": b.type || "image/jpeg" } }) : new Response("", { status: 404 }))));
     return;
   }
   const cdn = /(^|\.)fonts\.(googleapis|gstatic)\.com$|^cdnjs\.cloudflare\.com$/.test(url.hostname);
