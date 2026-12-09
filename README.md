@@ -49,7 +49,7 @@ The artifacts are the design source. After changing one, copy its HTML over `src
 
 ## Hosting
 
-`dist/` is a plain static site. Any static host works (GitHub Pages, Cloudflare Pages, Netlify). This repository is private, so free GitHub Pages is not available for it. Each tagged release attaches a zip of `dist/` to upload anywhere.
+`dist/` is a plain static site, published to GitHub Pages by `.github/workflows/pages.yml` each time the Checks workflow passes on `main` (Pages must be on, with **Source: GitHub Actions**, in the repository's Settings → Pages). Any other static host works too: each tagged release attaches a zip of `dist/` to upload anywhere.
 
 ## Licensing
 
