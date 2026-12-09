@@ -18,11 +18,15 @@ const readPicture = (page, lines, prompt) => page.evaluate(async ([lines, prompt
   return (await sample(prompt, { images: [blob] })).text;
 }, [lines, prompt]);
 
-test('Reader settings offers the free on-device reader, with no key to enter', async ({ page }) => {
+test('Switching from a key back to the free on-device reader needs no key and sends nothing out', async ({ page }) => {
   await quietNetwork(page);
   const outside = [];
   page.on('request', (r) => { const u = new URL(r.url()); if (u.hostname !== 'localhost' && !/fonts\./.test(u.hostname)) outside.push(r.url()) });
   await page.goto('ink-to-text/');
+  // someone who had a key switches back to the free reader
+  await page.evaluate(() => { localStorage.setItem('inkdesk.apiKey', 'sk-ant-test'); localStorage.setItem('inkdesk.provider', 'anthropic') });
+  await page.reload();
+  await expect(page.locator('#sa-btn')).toHaveText('Reader: Claude');
   await page.locator('#sa-btn').click();
   await page.locator('#sa-prov').selectOption('tesseract');
   await expect(page.locator('#sa-krow')).toBeHidden();
@@ -30,7 +34,7 @@ test('Reader settings offers the free on-device reader, with no key to enter', a
   await expect(page.locator('#sa-pinfo')).toContainText('never sent');
   await page.locator('#sa-save').click();
   await expect(page.locator('#sa-btn')).toHaveText('Reader: On device', { timeout: 60_000 });
-  expect(await page.evaluate(() => [localStorage.getItem('inkdesk.provider'), localStorage.getItem('inkdesk.apiKey')])).toEqual(['tesseract', null]);
+  await expect.poll(() => page.evaluate(() => [localStorage.getItem('inkdesk.provider'), localStorage.getItem('inkdesk.apiKey')])).toEqual(['tesseract', null]);
   await expect(page.locator('#iGo')).toBeEnabled();
   expect(outside).toEqual([]);
 });

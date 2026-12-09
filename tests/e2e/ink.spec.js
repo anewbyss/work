@@ -31,12 +31,15 @@ test('notebooks, photos and downloads work on the device, with no account', asyn
   errors.assert();
 });
 
-test('without an API key, typing up is off and says how to turn it on', async ({ page }) => {
+test('without an API key, the free on-device reader is ready to type up', async ({ page }) => {
   await quietNetwork(page);
   await page.goto('ink-to-text/');
-  await expect(page.locator('#iGo')).toBeDisabled();
-  await expect(page.locator('#iMsg')).toContainText('Reader settings');
-  await expect(page.locator('#sa-btn')).toHaveText('Reader settings');
+  await expect(page.locator('#sa-btn')).toHaveText('Reader: On device');
+  await expect(page.locator('#iGo')).toBeEnabled();
+  await page.locator('#sa-btn').click();
+  await expect(page.locator('#sa-prov')).toHaveValue('tesseract');
+  await expect(page.locator('#sa-krow')).toBeHidden();
+  await expect(page.locator('#sa-del')).toBeHidden();
 });
 
 test.describe('typing up', () => {

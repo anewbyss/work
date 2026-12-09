@@ -18,7 +18,8 @@
     nous: { name: 'Hermes (Nous Research)', short: 'Hermes', vision: false, url: 'https://inference-api.nousresearch.com/v1/chat/completions', keyHint: 'Nous Portal API key', where: 'portal.nousresearch.com', model: 'Hermes-4-70B',
       modelHint: 'Hermes model ID, for example Hermes-4-70B or Hermes-4-405B.' }
   };
-  const provider = () => PROVIDERS[localStorage.getItem(PKEY)] ? localStorage.getItem(PKEY) : 'anthropic';
+  // With no choice saved, the free on-device reader is used; a key saved before readers could be chosen is Anthropic's
+  const provider = () => PROVIDERS[localStorage.getItem(PKEY)] ? localStorage.getItem(PKEY) : localStorage.getItem(KEY) ? 'anthropic' : 'tesseract';
   const modelFor = id => (id === 'anthropic' ? '' : (localStorage.getItem(MKEY) || PROVIDERS[id].model || '')).trim();
   const DB_NAME = 'inkdesk', STORES = ['docs', 'blobs'];
   let dbp;
@@ -243,7 +244,7 @@
       if (n === 'user') return user;
       if (n === 'assets') { await ready; return assets }
       if (n === 'downloads') return downloads;
-      if (n === 'sample') return localStorage.getItem(KEY) || localStorage.getItem(PKEY) === 'tesseract' ? sample : null;
+      if (n === 'sample') return provider() === 'tesseract' || localStorage.getItem(KEY) ? sample : null;
       return null;
     }
   };
@@ -262,19 +263,19 @@
 #sa-dlg .r{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}#sa-dlg button{min-height:44px;padding:0 18px;border:2px solid #14213D;border-radius:999px;background:#fff;color:#14213D;font:700 15px system-ui,sans-serif;cursor:pointer}
 #sa-dlg button.p{background:#FFD23F;border-color:#FFD23F}#sa-note{color:#C2255C;font-weight:600}@media print{#sa-btn{display:none}}`;
     document.head.appendChild(css);
-    const cur = provider(), has = !!localStorage.getItem(KEY) || cur === 'tesseract';
-    const b = document.createElement('button'); b.id = 'sa-btn'; b.type = 'button'; b.textContent = has ? 'Reader: ' + PROVIDERS[cur].short : 'Reader settings';
+    const cur = provider();
+    const b = document.createElement('button'); b.id = 'sa-btn'; b.type = 'button'; b.textContent = 'Reader: ' + PROVIDERS[cur].short;
     const d = document.createElement('dialog'); d.id = 'sa-dlg';
     d.innerHTML = `<h2>Reading handwriting</h2>
 <p>Everything else works on its own, on this device: notebooks, notes, agendas, imports and downloads. Nothing is sent anywhere.</p>
-<p><b>Free, on this device:</b> choose Tesseract below. It reads pages here, works offline after a one-time download, and sends nothing anywhere. It reads neat, separate letters well and joined-up writing poorly. On iPad you can also write with Apple Pencil straight into any text box (Scribble).</p>
+<p><b>Free, on this device (the default):</b> Tesseract. It reads pages here, works offline after a one-time download, and sends nothing anywhere. It reads neat, separate letters well and joined-up writing poorly. On iPad you can also write with Apple Pencil straight into any text box (Scribble).</p>
 <p><b>Better reading of messy writing, photos and PDFs:</b> add your own API key from one of the services. Pages you convert are sent to that service with your key and billed to your account there. The key is kept only in this browser.</p>
 <label class="f">Reader<select id="sa-prov">${Object.keys(PROVIDERS).map(id => `<option value="${id}"${id === cur ? ' selected' : ''}>${PROVIDERS[id].name}</option>`).join('')}</select></label>
 <p class="h" id="sa-pinfo"></p>
 <label class="f" id="sa-krow">API key<input id="sa-key" type="password" autocomplete="off" aria-label="API key"></label>
 <label class="f" id="sa-mrow">Model<input id="sa-model" type="text" autocomplete="off" spellcheck="false" aria-label="Model"></label>
 <p id="sa-note" hidden></p>
-<div class="r"><button class="p" type="button" id="sa-save">Save</button><button type="button" id="sa-del">Turn reading off</button><button type="button" id="sa-close">Close</button></div>`;
+<div class="r"><button class="p" type="button" id="sa-save">Save</button><button type="button" id="sa-del"${localStorage.getItem(KEY) ? '' : ' hidden'}>Remove key</button><button type="button" id="sa-close">Close</button></div>`;
     // A page can keep its own button for this (data-no-reader); the panel is still available.
     if (document.documentElement.hasAttribute('data-no-reader')) document.body.append(d); else document.body.append(b, d);
     const k = d.querySelector('#sa-key'), sel = d.querySelector('#sa-prov'), m = d.querySelector('#sa-model'), mrow = d.querySelector('#sa-mrow'), krow = d.querySelector('#sa-krow'), info = d.querySelector('#sa-pinfo');
