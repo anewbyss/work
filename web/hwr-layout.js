@@ -80,7 +80,9 @@
     parts = parts.filter(c => !isRule(c) && !sparse(c) && !isFrame(c) && !solid(c) && !post(c) && c.w < W * 0.85);
     if (opt.debug) { opt.debug.xh = xh; opt.debug.ink = ink }
     // the letters only (what is left once lines, boxes and arrows are gone): reading uses this to leave them out
-    if (opt.letters) { const keep = new Uint8Array(lab.length ? Math.max(...parts.map(c => c.id)) + 1 : 1); parts.forEach(c => { keep[c.id] = 1 }); const mk = opt.letters.mask = new Uint8Array(W * H); for (let i = 0; i < mk.length; i++) if (lab[i] && keep[lab[i]]) mk[i] = 1; opt.letters.w = W }
+    // the letters only (what is left once lines, boxes and arrows are gone), each with its piece number: reading a
+    // line keeps just the pieces that belong to it, so arrows, box sides and bits of the lines above and below go
+    if (opt.letters) { const keep = new Uint8Array(Math.max(0, ...parts.map(c => c.id)) + 1); parts.forEach(c => { keep[c.id] = 1 }); const mk = opt.letters.mask = new Int32Array(W * H); for (let i = 0; i < mk.length; i++) if (lab[i] && keep[lab[i]]) mk[i] = lab[i]; opt.letters.w = W }
     if (!parts.length) return [];
 
     // join pieces into lines: same height band, close side by side
@@ -143,6 +145,21 @@
     for (const l of kept) { const r = rows.find(r => Math.abs(r.c - (l.y + l.h / 2)) < xh * 0.8); if (r) r.ls.push(l); else rows.push({ c: l.y + l.h / 2, ls: [l] }) }
     const out = [];
     rows.forEach(r => r.ls.sort((a, b) => a.x - b.x).forEach(l => out.push({ x: l.x, y: l.y, w: l.w, h: l.h })));
+    // each letter piece belongs to the line its outline overlaps most (a tall y or a big capital reaches past its
+    // line's box, and a descender can touch the line below)
+    if (opt.letters) {
+      const lineOf = opt.letters.lineOf = new Int32Array(Math.max(0, ...parts.map(c => c.id)) + 1).fill(-1);
+      for (const c of parts) {
+        // a piece set aside as a lone stroke (a big looped y) still goes with a line it reaches within a letter height
+        let best = -1, ba = 0;
+        for (const e of [0, xh]) {
+          out.forEach((l, i) => { const a = Math.max(0, Math.min(c.x + c.w, l.x + l.w) - Math.max(c.x, l.x)) * Math.max(0, Math.min(c.y + c.h, l.y + l.h + e) - Math.max(c.y, l.y - e)); if (a > ba) { ba = a; best = i } });
+          if (best >= 0) break;
+        }
+        lineOf[c.id] = best;
+      }
+      opt.letters.lines = out;
+    }
     return out;
   }
   // A page shrunk to about 1400 px wide (box average) for finding lines; lines are then read from the full-size page
@@ -164,10 +181,14 @@
   // handwriting model expects: dark ink on white, with its grey edges, and a white margin. With letters (from
   // findLines' letters option), only ink near the letters is kept: arrows, box sides and lines through the writing go.
   function linePixels(g, W, H, l, k, letters) {
+    const mk = letters && letters.mask, sw = mk ? letters.w : 0, sh = mk ? mk.length / sw : 0, R = 2;
+    // this line's own pieces (see lineOf in findLines). The cut stays the line's box: taking in every piece's full
+    // outline brings in more clutter than it recovers
+    const own = new Set(), li = mk ? letters.lines.indexOf(l) : -1;
+    if (mk) letters.lineOf.forEach((n, id) => { if (n === li) own.add(id) });
     const m = Math.round(l.h * 0.08), x0 = Math.max(0, Math.round((l.x - m) * k)), y0 = Math.max(0, Math.round((l.y - m) * k));
     const w = Math.min(W - x0, Math.round((l.w + m * 2) * k)), h = Math.min(H - y0, Math.round((l.h + m * 2) * k)), pad = Math.round(h * 0.12);
     const ww = w + pad * 2, hh = h + pad * 2, px = new Uint8ClampedArray(ww * hh * 3).fill(255);
-    const mk = letters && letters.mask, sw = mk ? letters.w : 0, sh = mk ? mk.length / sw : 0, R = 2;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const v = g[(y0 + y) * W + x0 + x];
       if (v >= 160) continue;
@@ -176,7 +197,7 @@
         let on = 0;
         for (let dy = -R; dy <= R && !on; dy++) for (let dx = -R; dx <= R; dx++) {
           const yy = sy + dy, xx = sx + dx;
-          if (yy >= 0 && xx >= 0 && yy < sh && xx < sw && mk[yy * sw + xx]) { on = 1; break }
+          if (yy >= 0 && xx >= 0 && yy < sh && xx < sw && own.has(mk[yy * sw + xx])) { on = 1; break }
         }
         if (!on) continue;
       }
