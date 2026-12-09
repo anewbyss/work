@@ -19,7 +19,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.10.0",
-    "@playwright/test": "1.63.0",
+    "@playwright/test": "1.65.2",
     "@tesseract.js-data/eng": "^1.0.0",
     "acorn": "^8.14.0",
     "tesseract.js": "^7.0.0"
