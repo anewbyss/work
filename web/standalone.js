@@ -103,7 +103,7 @@
         else if (d.done) { delete hwWaits[id]; res() }
         else onPart && onPart(d);
       };
-      hw.postMessage(Object.assign({ id }, msg), msg.g ? [msg.g.buffer] : []);
+      hw.postMessage(Object.assign({ id }, msg), msg.rgba ? [msg.rgba.buffer] : []);
     });
   }
   function hwReader() {
@@ -115,15 +115,12 @@
       hwCall({ type: 'load' }).then(res, rej);
     }).catch(e => { hwReady = null; if (hw) hw.terminate(); hw = null; throw e }));
   }
-  // A page as greyscale, light paper with dark ink (dark pages are flipped), at most 2400 px on its longer side
-  async function greyPage(blob) {
+  // A page's pixels, at most 2400 px on its longer side; the worker makes them grey and blanks out hands
+  async function pagePixels(blob) {
     const bm = await createImageBitmap(blob), k = Math.min(1, 2400 / Math.max(bm.width, bm.height)), W = Math.max(1, Math.round(bm.width * k)), H = Math.max(1, Math.round(bm.height * k));
     const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
     x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.drawImage(bm, 0, 0, W, H);
-    const d = x.getImageData(0, 0, W, H).data, g = new Uint8Array(W * H); let sum = 0;
-    for (let i = 0, j = 0; j < g.length; i += 4, j++) { g[j] = .299 * d[i] + .587 * d[i + 1] + .114 * d[i + 2]; sum += g[j] }
-    if (sum / g.length < 110) for (let j = 0; j < g.length; j++) g[j] = 255 - g[j];
-    return { g, W, H };
+    return { rgba: x.getImageData(0, 0, W, H).data, W, H };
   }
   async function sampleLocal(prompt, o) {
     const imgs = o.images || [];
@@ -135,10 +132,10 @@
     const paged = imgs.length > 1 && /=== Page/.test(prompt), marks = /\{\{best guess/.test(prompt), out = [];
     for (let n = 0; n < imgs.length; n++) {
       if (o.signal && o.signal.aborted) throw { code: 'cancelled' };
-      const page = await greyPage(imgs[n]), lines = [];
+      const page = await pagePixels(imgs[n]), lines = [];
       let last = null;
       const show = () => { const t = lines.join('\n').replace(/\n{3,}/g, '\n\n').trim(); o.onText && o.onText({ text: out.concat(paged ? '=== Page ' + (n + 1) + ' ===\n' + t : t).join('\n\n') }); return t };
-      const runId = hwSeq + 1, run = hwCall({ type: 'page', g: page.g, W: page.W, H: page.H }, d => {
+      const runId = hwSeq + 1, run = hwCall({ type: 'page', rgba: page.rgba, W: page.W, H: page.H }, d => {
         // the model was unsure of the whole line: a scribble, a drawing or a mark, not writing
         if (d.text == null || d.p < 0.3 || !/[\p{L}\p{N}]/u.test(d.text)) return;
         // a wide gap above a line starts a new paragraph

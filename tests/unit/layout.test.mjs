@@ -64,3 +64,26 @@ test('a tall letter from the line below that reaches into a line is left out of 
   const dark = (c) => { let n = 0; for (let i = 0; i < c.px.length; i += 3) if (c.px[i] < 128) n++; return n; };
   assert.equal(dark(root.sparkinkLayout.linePixels(p.g, p.W, p.H, L[0], 1, letters)), 6 * 14 * 22, 'line one keeps exactly its own letters');
 });
+
+for (const [tone, skin, edge] of [['light', [224, 172, 140], [120, 80, 60]], ['dark', [110, 70, 48], [70, 45, 32]]]) test(`a hand (${tone} skin) in a photo of the page is not read as writing; the writing and red ink are kept`, () => {
+  const W = 900, H = 600, px = new Uint8ClampedArray(W * H * 4).fill(245);
+  const fill = (x, y, w, h, [r, g, b]) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) { const o = (j * W + i) * 4; px[o] = r; px[o + 1] = g; px[o + 2] = b; } };
+  for (let i = 0; i < 6; i++) fill(80 + i * 20, 100, 14, 22, [25, 25, 40]); // a dark word
+  for (let i = 0; i < 5; i++) fill(80 + i * 20, 200, 14, 22, [200, 30, 30]); // a red word
+  // a hand coming in from the right: palm and fingers, a darker outline, creases and a nail
+  fill(560, 300, 340, 300, edge); fill(564, 304, 332, 292, skin);
+  for (let f = 0; f < 4; f++) { fill(500 - f * 8, 330 + f * 60, 70, 44, edge); fill(504 - f * 8, 334 + f * 60, 64, 36, skin); fill(510 - f * 8, 340 + f * 60, 12, 20, [235, 200, 190]); }
+  for (let k = 0; k < 5; k++) fill(600 + k * 40, 360, 4, 160, [70, 50, 40]);
+  const { pageGrey } = root.sparkinkLayout, { g, hands } = pageGrey(px, W, H);
+  assert.ok(hands >= 1);
+  const L = findLines(g, W, H);
+  assert.equal(L.length, 2, JSON.stringify(L));
+  assert.ok(L.every((l) => l.x < 300));
+});
+
+test('a page of kraft paper (all skin-coloured) is not blanked', () => {
+  const W = 600, H = 400, px = new Uint8ClampedArray(W * H * 4);
+  for (let i = 0; i < W * H; i++) { px[i * 4] = 205; px[i * 4 + 1] = 160; px[i * 4 + 2] = 120; }
+  const { hands } = root.sparkinkLayout.pageGrey(px, W, H);
+  assert.equal(hands, 0);
+});
