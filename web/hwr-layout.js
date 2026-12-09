@@ -22,8 +22,9 @@
 
     // connected components (8-neighbour), iterative flood fill
     const stack = new Int32Array(W * H);
+    let lab;
     function components() {
-    const lab = new Int32Array(W * H), comps = [];
+    lab = new Int32Array(W * H); const comps = [];
     let n = 0;
     for (let p = 0; p < ink.length; p++) {
       if (!ink[p] || lab[p]) continue;
@@ -78,6 +79,8 @@
     const post = c => (c.h > xh * 2.6 && c.w < xh * 1.5) || (c.area / (c.w * c.h) < 0.07 && (c.h > xh * 2.2 || c.w > xh * 5));
     parts = parts.filter(c => !isRule(c) && !sparse(c) && !isFrame(c) && !solid(c) && !post(c) && c.w < W * 0.85);
     if (opt.debug) { opt.debug.xh = xh; opt.debug.ink = ink }
+    // the letters only (what is left once lines, boxes and arrows are gone): reading uses this to leave them out
+    if (opt.letters) { const keep = new Uint8Array(lab.length ? Math.max(...parts.map(c => c.id)) + 1 : 1); parts.forEach(c => { keep[c.id] = 1 }); const mk = opt.letters.mask = new Uint8Array(W * H); for (let i = 0; i < mk.length; i++) if (lab[i] && keep[lab[i]]) mk[i] = 1; opt.letters.w = W }
     if (!parts.length) return [];
 
     // join pieces into lines: same height band, close side by side
@@ -142,6 +145,45 @@
     rows.forEach(r => r.ls.sort((a, b) => a.x - b.x).forEach(l => out.push({ x: l.x, y: l.y, w: l.w, h: l.h })));
     return out;
   }
-  const api = { findLines };
+  // A page shrunk to about 1400 px wide (box average) for finding lines; lines are then read from the full-size page
+  function shrink(g, W, H) {
+    const k = W > 1400 ? W / 1400 : 1;
+    if (k === 1) return { s: g, w: W, h: H, k };
+    const w = Math.round(W / k), h = Math.round(H / k), s = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) {
+      const y0 = Math.floor(y * k), y1 = Math.max(y0 + 1, Math.min(H, Math.floor((y + 1) * k)));
+      for (let x = 0; x < w; x++) {
+        const x0 = Math.floor(x * k), x1 = Math.max(x0 + 1, Math.min(W, Math.floor((x + 1) * k)));
+        let t = 0; for (let yy = y0; yy < y1; yy++) for (let xx = x0; xx < x1; xx++) t += g[yy * W + xx];
+        s[y * w + x] = t / ((y1 - y0) * (x1 - x0));
+      }
+    }
+    return { s, w, h, k };
+  }
+  // One line (a box from findLines on the shrunk page, k = shrink factor) cut from the full-size page as RGB, as the
+  // handwriting model expects: dark ink on white, with its grey edges, and a white margin. With letters (from
+  // findLines' letters option), only ink near the letters is kept: arrows, box sides and lines through the writing go.
+  function linePixels(g, W, H, l, k, letters) {
+    const m = Math.round(l.h * 0.08), x0 = Math.max(0, Math.round((l.x - m) * k)), y0 = Math.max(0, Math.round((l.y - m) * k));
+    const w = Math.min(W - x0, Math.round((l.w + m * 2) * k)), h = Math.min(H - y0, Math.round((l.h + m * 2) * k)), pad = Math.round(h * 0.12);
+    const ww = w + pad * 2, hh = h + pad * 2, px = new Uint8ClampedArray(ww * hh * 3).fill(255);
+    const mk = letters && letters.mask, sw = mk ? letters.w : 0, sh = mk ? mk.length / sw : 0, R = 2;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const v = g[(y0 + y) * W + x0 + x];
+      if (v >= 160) continue;
+      if (mk) {
+        const sx = Math.min(sw - 1, ((x0 + x) / k) | 0), sy = Math.min(sh - 1, ((y0 + y) / k) | 0);
+        let on = 0;
+        for (let dy = -R; dy <= R && !on; dy++) for (let dx = -R; dx <= R; dx++) {
+          const yy = sy + dy, xx = sx + dx;
+          if (yy >= 0 && xx >= 0 && yy < sh && xx < sw && mk[yy * sw + xx]) { on = 1; break }
+        }
+        if (!on) continue;
+      }
+      const o = ((y + pad) * ww + x + pad) * 3; px[o] = px[o + 1] = px[o + 2] = v;
+    }
+    return { px, w: ww, h: hh };
+  }
+  const api = { findLines, shrink, linePixels };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.sparkinkLayout = api;
 })(typeof self !== 'undefined' ? self : this);

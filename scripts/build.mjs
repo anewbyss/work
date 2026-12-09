@@ -26,7 +26,7 @@ export const READER_FILES = [
   ['node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.mjs', 'ort-wasm-simd-threaded.asyncify.mjs'],
   ['node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.asyncify.wasm', 'ort-wasm-simd-threaded.asyncify.wasm'],
   ['node_modules/@huggingface/transformers/LICENSE', 'LICENSE-transformers.js.txt'],
-  ['web/hwr-worker.js', 'worker.js'], ['web/hwr-layout.js', 'layout.js'],
+  ['web/hwr-worker.js', 'worker.js'], ['web/hwr-layout.js', 'layout.js'], ['web/hwr-read.js', 'read.js'],
   ...Object.keys(MODEL_FILES).map((f) => [path.relative(ROOT, path.join(MODEL_DIR, f)), `models/${MODEL}/${f}`]),
 ];
 const READER_NOTICE = `The handwriting model is TrOCR small (handwritten) by Microsoft, MIT licence

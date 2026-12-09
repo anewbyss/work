@@ -41,3 +41,15 @@ test('a blank page has no lines', () => {
   const p = page(600, 400);
   assert.deepEqual(findLines(p.g, p.W, p.H), []);
 });
+
+test('a line is cut from the page with only its letters: an arrow through it is left out', () => {
+  const p = page(900, 300);
+  word(p, 100, 100, 6);
+  p.rect(20, 110, 800, 3); // an arrow shaft running through the writing and beyond
+  const letters = {}, L = findLines(p.g, p.W, p.H, { letters });
+  assert.equal(L.length, 1);
+  const dark = (c) => { let n = 0; for (let i = 0; i < c.px.length; i += 3) if (c.px[i] < 128) n++; return n; };
+  const plain = root.sparkinkLayout.linePixels(p.g, p.W, p.H, L[0], 1), clean = root.sparkinkLayout.linePixels(p.g, p.W, p.H, L[0], 1, letters);
+  assert.ok(dark(clean) >= 6 * 14 * 22 * 0.9, 'the letters stay');
+  assert.ok(dark(clean) < dark(plain), 'the shaft beside the letters goes');
+});

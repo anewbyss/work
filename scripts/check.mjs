@@ -24,11 +24,11 @@ const walk = (d) => readdirSync(d).flatMap((n) => { const p = path.join(d, n); r
 // device. Our own worker and line finder in it are checked as modules below; every file must be served from this site.
 const files = walk(DIST).filter((f) => /\.(html|js)$/.test(f) && !f.includes(`${path.sep}reader${path.sep}`));
 const READER = path.join(DIST, 'reader');
-for (const f of ['transformers.min.js', 'ort-wasm-simd-threaded.asyncify.mjs', 'ort-wasm-simd-threaded.asyncify.wasm', 'worker.js', 'layout.js', 'NOTICE.txt',
+for (const f of ['transformers.min.js', 'ort-wasm-simd-threaded.asyncify.mjs', 'ort-wasm-simd-threaded.asyncify.wasm', 'worker.js', 'layout.js', 'read.js', 'NOTICE.txt',
   'models/Xenova/trocr-small-handwritten/onnx/encoder_model_quantized.onnx', 'models/Xenova/trocr-small-handwritten/onnx/decoder_model_merged_quantized.onnx'])
   if (!existsSync(path.join(READER, f))) problems.push(`dist/reader/${f}: missing (on-device reader)`);
 for (const f of walk(READER)) if (statSync(f).size > 95e6) bad(f, 'over GitHub Pages\' 100 MB file limit');
-for (const f of ['worker.js', 'layout.js']) {
+for (const f of ['worker.js', 'layout.js', 'read.js']) {
   const p = path.join(READER, f), code = existsSync(p) ? readFileSync(p, 'utf8') : '';
   try { acorn.parse(code, { ecmaVersion: 2020, sourceType: 'module' }); } catch (e) { bad(p, `does not parse as an ES2020 module: ${e.message}`); }
   if (/https?:\/\//.test(code.replace(/\/\*[\s\S]*?\*\//g, ''))) bad(p, 'the on-device reader must not reach other sites');

@@ -131,17 +131,19 @@
     // The handwriting test asks for a profile of the writer: this reader cannot learn one, so it says so and the test still scores it
     if (/Write a short profile/.test(prompt)) return { text: '- Read on this device by a handwriting model that reads every writer the same way and cannot learn letter shapes.', truncated: false };
     await hwReader();
-    const paged = imgs.length > 1 && /=== Page/.test(prompt), out = [];
+    // unsure words are marked {{like this}} when the app asks, so they can be checked
+    const paged = imgs.length > 1 && /=== Page/.test(prompt), marks = /\{\{best guess/.test(prompt), out = [];
     for (let n = 0; n < imgs.length; n++) {
       if (o.signal && o.signal.aborted) throw { code: 'cancelled' };
       const page = await greyPage(imgs[n]), lines = [];
       let last = null;
       const show = () => { const t = lines.join('\n').replace(/\n{3,}/g, '\n\n').trim(); o.onText && o.onText({ text: out.concat(paged ? '=== Page ' + (n + 1) + ' ===\n' + t : t).join('\n\n') }); return t };
       const runId = hwSeq + 1, run = hwCall({ type: 'page', g: page.g, W: page.W, H: page.H }, d => {
-        if (d.text == null || !/[\p{L}\p{N}]/u.test(d.text)) return;
+        // the model was unsure of the whole line: a scribble, a drawing or a mark, not writing
+        if (d.text == null || d.p < 0.3 || !/[\p{L}\p{N}]/u.test(d.text)) return;
         // a wide gap above a line starts a new paragraph
         if (last && d.box.y - (last.y + last.h) > last.h * 1.2) lines.push('');
-        last = d.box; lines.push(d.text); show();
+        last = d.box; lines.push(marks ? d.words.map(w => w.p < 0.5 ? '{{' + w.text + '}}' : w.text).join(' ') : d.text); show();
       });
       const stop = () => hw && hw.postMessage({ type: 'cancel', of: runId });
       if (o.signal) o.signal.addEventListener('abort', stop, { once: true });
