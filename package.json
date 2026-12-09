@@ -1,0 +1,25 @@
+{
+  "name": "inkdesk",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SparkInk Agenda and SparkInk Notes: handwriting notebooks and meeting agendas that run in the browser, offline.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/check.mjs",
+    "test:unit": "node --test \"tests/unit/*.test.mjs\"",
+    "test:e2e": "playwright test",
+    "test": "npm run build && npm run check && npm run test:unit && npm run test:e2e",
+    "serve": "node scripts/serve.mjs",
+    "licence:keygen": "node scripts/licence.mjs keygen",
+    "licence:issue": "node scripts/licence.mjs issue"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.0",
+    "@playwright/test": "1.63.0",
+    "acorn": "^8.14.0"
+  }
+}

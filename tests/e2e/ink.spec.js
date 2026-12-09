@@ -1,0 +1,75 @@
+import { test, expect } from '@playwright/test';
+import { quietNetwork, watchErrors, scribble, jpeg } from './helpers.js';
+
+test('notebooks, photos and downloads work on the device, with no account', async ({ page }) => {
+  const errors = watchErrors(page);
+  await quietNetwork(page);
+  await page.goto('ink-to-text/');
+  await expect(page.locator('body')).toContainText('Saved on this device');
+  await expect(page.locator('#icv')).toBeVisible();
+
+  await scribble(page, '#icv');
+  await page.locator('input[type=file]').first().setInputFiles({ name: 'p.jpg', mimeType: 'image/jpeg', buffer: await jpeg(page) });
+  await expect.poll(() => page.evaluate(() => new Promise((r) => {
+    const q = indexedDB.open('inkdesk', 1);
+    q.onsuccess = () => { const g = q.result.transaction('blobs').objectStore('blobs').count(); g.onsuccess = () => r(g.result); };
+  }))).toBe(1);
+
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#iDl')]);
+  expect(dl.suggestedFilename()).toMatch(/\.md$/);
+
+  const pages = await page.locator('#thumbs > *').count();
+  // let the queued saves reach device storage before reloading
+  const tps = await page.locator('#thumbs .tp').count();
+  await expect.poll(() => page.evaluate(() => new Promise((r) => {
+    const q = indexedDB.open('inkdesk', 1);
+    q.onsuccess = () => { const g = q.result.transaction('docs').objectStore('docs').getAllKeys(); g.onsuccess = () => r(g.result.filter((k) => /\/pages\/[^/]+$/.test(k)).length); };
+  })), { timeout: 10000 }).toBe(tps);
+  await page.reload();
+  await expect(page.locator('#icv')).toBeVisible();
+  await expect(page.locator('#thumbs > *')).toHaveCount(pages);
+  errors.assert();
+});
+
+test('without an API key, typing up is off and says how to turn it on', async ({ page }) => {
+  await quietNetwork(page);
+  await page.goto('ink-to-text/');
+  await expect(page.locator('#iGo')).toBeDisabled();
+  await expect(page.locator('#iMsg')).toContainText('Reader settings');
+  await expect(page.locator('#sa-btn')).toHaveText('Reader settings');
+});
+
+test('with a key, a page is typed up and a drawn table comes through', async ({ page }) => {
+  const errors = watchErrors(page);
+  const calls = await quietNetwork(page, 'Shopping list\n| Item | Qty |\n|---|---|\n| Eggs | 12 |');
+  await page.goto('ink-to-text/');
+  await page.evaluate(() => localStorage.setItem('inkdesk.apiKey', 'sk-ant-test'));
+  await page.reload();
+  await expect(page.locator('#sa-btn')).toHaveText('Reader: on');
+  await scribble(page, '#icv');
+  await page.click('#iGo');
+  await expect(page.locator('#iOut')).toHaveValue(/\| Eggs \| 12 \|/);
+  await expect(page.locator('#iMsg')).toContainText('1 table');
+  await expect(page.locator('#iStruct table td')).toHaveCount(2);
+  expect(calls).toHaveLength(1);
+  expect(calls[0].headers['anthropic-dangerous-direct-browser-access']).toBe('true');
+  expect(calls[0].headers['x-api-key']).toBe('sk-ant-test');
+  expect(calls[0].body.model).toBe('claude-opus-5-5');
+  expect(calls[0].body.messages[0].content.some((c) => c.type === 'image')).toBe(true);
+  errors.assert();
+});
+
+test('opens with no connection once it has been visited', async ({ page, context, browserName }) => {
+  test.skip(browserName === 'webkit', 'Playwright WebKit does not run service workers offline reliably');
+  await quietNetwork(page);
+  await page.goto('ink-to-text/');
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page).toHaveTitle(/SparkInk Notes/);
+  await page.goto('agenda-desk/');
+  await expect(page).toHaveTitle(/SparkInk Agenda/);
+  await context.setOffline(false);
+});
