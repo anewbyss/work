@@ -205,6 +205,56 @@
     }
     return { px, w: ww, h: hh };
   }
-  const api = { findLines, shrink, linePixels };
+  // A photo or screenshot (RGBA) as greyscale for reading: dark pages are flipped to light paper with dark ink, and
+  // hands in the picture (holding the page, resting on it) are blanked out, so their outline, creases and nails are
+  // not read as writing. Returns { g, hands }: hands = how many hands were blanked.
+  function pageGrey(rgba, W, H) {
+    const g = new Uint8Array(W * H);
+    let sum = 0;
+    for (let i = 0, j = 0; j < g.length; i += 4, j++) { g[j] = .299 * rgba[i] + .587 * rgba[i + 1] + .114 * rgba[i + 2]; sum += g[j] }
+    if (sum / g.length < 110) for (let j = 0; j < g.length; j++) g[j] = 255 - g[j];
+    return { g, hands: removeHands(rgba, W, H, g) };
+  }
+  // Skin: the usual colour rules (warm, R above G above B, chroma in the skin band), counted in cells of a coarse grid.
+  // A hand is a large solid patch of skin cells; it is blanked with a margin for its outline and shadow. Thin strokes
+  // (red or brown ink) are far too small to count, and a patch covering a third of the picture is taken to be the paper
+  // itself (kraft or manila), not a hand, and kept.
+  function removeHands(rgba, W, H, g) {
+    const c = Math.max(4, Math.ceil(Math.max(W, H) / 300)), cw = Math.ceil(W / c), ch = Math.ceil(H / c);
+    const skin = new Uint8Array(cw * ch);
+    for (let cy = 0; cy < ch; cy++) for (let cx = 0; cx < cw; cx++) {
+      let n = 0, s = 0;
+      for (let y = cy * c; y < Math.min(H, cy * c + c); y += 2) for (let x = cx * c; x < Math.min(W, cx * c + c); x += 2) {
+        const i = (y * W + x) * 4, r = rgba[i], gg = rgba[i + 1], b = rgba[i + 2]; n++;
+        const cb = 128 - .169 * r - .331 * gg + .5 * b, cr = 128 + .5 * r - .419 * gg - .081 * b;
+        if (r > 60 && gg > 30 && b > 15 && r > gg && r > b && r - Math.min(gg, b) > 15 && cr > 133 && cr < 180 && cb > 85 && cb < 135) s++;
+      }
+      skin[cy * cw + cx] = s > n * 0.6 ? 1 : 0;
+    }
+    // patches of skin cells (4-neighbour)
+    const lab = new Int32Array(cw * ch), st = [], hands = [];
+    let id = 0;
+    for (let p = 0; p < skin.length; p++) {
+      if (!skin[p] || lab[p]) continue;
+      id++; let n = 0; st.push(p); lab[p] = id;
+      while (st.length) {
+        const q = st.pop(), x = q % cw, y = (q / cw) | 0; n++;
+        for (const r of [x > 0 ? q - 1 : -1, x < cw - 1 ? q + 1 : -1, y > 0 ? q - cw : -1, y < ch - 1 ? q + cw : -1]) if (r >= 0 && skin[r] && !lab[r]) { lab[r] = id; st.push(r) }
+      }
+      if (n >= cw * ch * 0.004 && n < cw * ch * 0.33) hands.push(id);
+    }
+    if (!hands.length) return 0;
+    const isHand = new Uint8Array(id + 1); hands.forEach(h => { isHand[h] = 1 });
+    // blank each hand cell and a margin of about 1.5% of the picture around it
+    const R = Math.max(2, Math.round(Math.max(cw, ch) * 0.015)), out = new Uint8Array(cw * ch);
+    for (let p = 0; p < lab.length; p++) {
+      if (!isHand[lab[p]]) continue;
+      const x = p % cw, y = (p / cw) | 0;
+      for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < cw && yy < ch) out[yy * cw + xx] = 1 }
+    }
+    for (let y = 0; y < H; y++) { const row = ((y / c) | 0) * cw; for (let x = 0; x < W; x++) if (out[row + ((x / c) | 0)]) g[y * W + x] = 255 }
+    return hands.length;
+  }
+  const api = { findLines, shrink, linePixels, pageGrey };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.sparkinkLayout = api;
 })(typeof self !== 'undefined' ? self : this);

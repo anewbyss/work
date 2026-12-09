@@ -27,7 +27,7 @@ self.onmessage = async ({ data: m }) => {
   try {
     const ocr = await load();
     if (m.type === 'load') return say({ done: true });
-    const L = self.sparkinkLayout, { g, W, H } = m, { s, w, h, k } = L.shrink(g, W, H);
+    const L = self.sparkinkLayout, { W, H } = m, { g } = L.pageGrey(m.rgba, W, H), { s, w, h, k } = L.shrink(g, W, H);
     const letters = {}, lines = L.findLines(s, w, h, { letters });
     say({ lines: lines.length });
     for (let i = 0; i < lines.length; i++) {
