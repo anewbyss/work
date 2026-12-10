@@ -8,6 +8,21 @@ enum Reader {
         var text: String
         var confidence: Float
         var box: CGRect   // Vision's normalised box: 0...1, origin at the bottom left
+        var others: [String] = []   // Vision's next-best readings of the same line
+    }
+
+    // A word the reader was not sure of, with what else it might be
+    struct Unsure: Identifiable, Hashable {
+        let id = UUID()
+        var word: String
+        var options: [String]
+        var line: String
+    }
+
+    // What was read, and the words worth checking
+    struct Reading {
+        var text: String
+        var unsure: [Unsure]
     }
 
     // Reads a picture and returns its lines in reading order: top to bottom, and left to right on the same row
@@ -19,8 +34,10 @@ enum Reader {
             request.automaticallyDetectsLanguage = true
             try VNImageRequestHandler(cgImage: image, options: [:]).perform([request])
             let lines = (request.results ?? []).compactMap { obs -> Line? in
-                guard let best = obs.topCandidates(1).first else { return nil }
-                return Line(text: best.string, confidence: best.confidence, box: obs.boundingBox)
+                let top = obs.topCandidates(3)
+                guard let best = top.first else { return nil }
+                return Line(text: best.string, confidence: best.confidence, box: obs.boundingBox,
+                            others: top.dropFirst().map(\.string))
             }
             return Reader.order(lines)
         }.value
@@ -53,6 +70,36 @@ enum Reader {
 
     static func readText(_ image: CGImage) async throws -> String {
         text(of: try await read(image))
+    }
+
+    static func reading(_ image: CGImage) async throws -> Reading {
+        let lines = try await read(image)
+        return Reading(text: text(of: lines), unsure: lines.flatMap(unsure(in:)))
+    }
+
+    // Words where Vision's readings of a line disagree. Where the readings split words differently,
+    // and the line itself is a weak read, the whole line is offered for checking.
+    static func unsure(in line: Line) -> [Unsure] {
+        let words = line.text.split(separator: " ").map(String.init)
+        var out: [Unsure] = []
+        let same = line.others.map { $0.split(separator: " ").map(String.init) }.filter { $0.count == words.count }
+        for (i, w) in words.enumerated() {
+            var options: [String] = []
+            for o in same where o[i] != w && !options.contains(o[i]) { options.append(o[i]) }
+            if !options.isEmpty { out.append(Unsure(word: w, options: options, line: line.text)) }
+        }
+        if out.isEmpty && line.confidence < 0.4 && !line.others.isEmpty {
+            out.append(Unsure(word: line.text, options: Array(line.others.prefix(2)), line: line.text))
+        }
+        return out
+    }
+
+    // Swaps one unsure word for the chosen one, in its own line only
+    static func replace(_ u: Unsure, with choice: String, in text: String) -> String {
+        var lines = text.components(separatedBy: "\n")
+        guard let at = lines.firstIndex(of: u.line) ?? lines.firstIndex(where: { $0.contains(u.word) }) else { return text }
+        if let r = lines[at].range(of: u.word) { lines[at].replaceSubrange(r, with: choice) }
+        return lines.joined(separator: "\n")
     }
 
     // A page's ink as a picture to read: dark ink on white (also in dark mode), with a margin around the writing

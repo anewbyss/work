@@ -11,6 +11,16 @@ A native iPad version of SparkInk Notes. It does what the web version can't:
 - **Scan paper pages** with the camera (Apple's document scanner), then read them.
 - **After converting:** fix the text by typing or by writing in it with Apple Pencil (Scribble).
   Then copy it, share it, or keep it with the page.
+- **Unsure words:** words the reader wasn't sure of are listed above the text. Tap one to pick what it should be.
+- **Fix with Apple Intelligence:** corrects misread words on the iPad, using the text only.
+  Needs iPadOS 26 and an iPad with Apple Intelligence switched on.
+- **Pages:** ruled, squared, dotted or plain paper per page; duplicate pages and move them earlier or later.
+- **Search** notebook titles and typed text from the shelf.
+- **Share a notebook** as a PDF of the pages as written, as Markdown, or copy all its typed text.
+- **Siri and Shortcuts:** "Convert my last page in SparkInk Notes", "Read back my notes in SparkInk Notes",
+  "New notebook in SparkInk Notes" and "Run the SparkInk Notes self-test".
+- **Self-test:** checks the reader, ink, unsure words, saving, export and Apple Intelligence on your iPad,
+  with known answers. "Copy report" gives the details to send.
 - **Storage:** notebooks are kept on the iPad, in the app's own storage.
 
 ## Put it on your iPad
@@ -27,6 +37,15 @@ To keep it on the Home Screen like any other app, you need an Apple Developer ac
 In Swift Playgrounds, use **App Settings → Upload to App Store Connect**, then install it with TestFlight.
 On a Mac you can also open the folder in Xcode.
 
+## Testing it on your iPad
+
+1. Run the app, then tap **Self-test** (top right of the shelf). Every check should pass, or say why it was skipped.
+   Tap **Copy report** and paste it to whoever is working on the app.
+2. Ask Siri: "Run the SparkInk Notes self-test". Siri says how many checks passed and copies the report.
+   If Siri doesn't know the phrase, open the **Shortcuts** app, find SparkInk Notes under **App Shortcuts**,
+   and run it from there. Apps run from Swift Playgrounds may not offer Siri phrases until they've been opened once.
+3. Write a line on a page, go to the Home Screen, and ask Siri: "Convert my last page in SparkInk Notes".
+
 ## How it is built
 
 | File | What it does |
@@ -41,3 +60,7 @@ On a Mac you can also open the folder in Xcode.
 | `ReadView.swift` | The result: check it, copy, share or keep with the page |
 | `ScannerView.swift` | The camera document scanner |
 | `Theme.swift` | SparkInk colours and buttons |
+| `Tidy.swift` | Fix with Apple Intelligence (on-device model, iPadOS 26) |
+| `Export.swift` | Paper styles, PDF and Markdown |
+| `SiriActions.swift` | What Siri and Shortcuts can do |
+| `SelfTest.swift` | The self-test, with known answers |

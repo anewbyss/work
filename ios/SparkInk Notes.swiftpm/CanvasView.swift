@@ -20,8 +20,8 @@ struct CanvasView: UIViewRepresentable {
         // the paper is always light, so the ink is always dark, also when the iPad is in dark mode
         canvas.overrideUserInterfaceStyle = .light
         canvas.tool = PKInkingTool(.pen, color: .black, width: 3)
-        canvas.drawing = drawing
         context.coordinator.pageID = pageID
+        context.coordinator.load(drawing, into: canvas)
 
         let picker = context.coordinator.picker
         picker.colorUserInterfaceStyle = .light
@@ -37,7 +37,7 @@ struct CanvasView: UIViewRepresentable {
         // only when another page is shown: replacing the drawing while writing would drop the stroke
         if context.coordinator.pageID != pageID {
             context.coordinator.pageID = pageID
-            canvas.drawing = drawing
+            context.coordinator.load(drawing, into: canvas)
             canvas.undoManager?.removeAllActions()
         }
     }
@@ -54,23 +54,29 @@ struct CanvasView: UIViewRepresentable {
 
         init(_ parent: CanvasView) { self.parent = parent }
 
+        private var loading = false
+
+        // showing a page's ink is not writing on it: don't count it as an edit
+        func load(_ drawing: PKDrawing, into canvas: PKCanvasView) {
+            loading = true
+            canvas.drawing = drawing
+            loading = false
+        }
+
         func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) {
-            if pageID == parent.pageID { parent.drawing = canvasView.drawing }
+            if !loading && pageID == parent.pageID { parent.drawing = canvasView.drawing }
         }
     }
 }
 
-// Ruled paper behind the ink, like a school notebook
-struct RuledPaper: View {
+// The page's paper behind the ink: ruled like a school notebook, squared, dotted or plain
+struct PaperView: View {
+    var paper: Paper = .ruled
+
     var body: some View {
         Canvas { ctx, size in
-            ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Theme.cream))
-            var y: CGFloat = 96
-            while y < size.height {
-                ctx.fill(Path(CGRect(x: 0, y: y, width: size.width, height: 1.5)), with: .color(Theme.rule))
-                y += 44
-            }
-            ctx.fill(Path(CGRect(x: 72, y: 0, width: 1.5, height: size.height)), with: .color(Theme.margin))
+            ctx.withCGContext { cg in Export.drawPaper(paper, in: CGRect(origin: .zero, size: size), cg) }
         }
+        .accessibilityHidden(true)
     }
 }

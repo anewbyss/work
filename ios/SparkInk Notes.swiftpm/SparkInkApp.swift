@@ -3,7 +3,7 @@ import SwiftUI
 // SparkInk Notes: write with Apple Pencil, then turn the page into text on this device.
 @main
 struct SparkInkApp: App {
-    @StateObject private var store = Store()
+    @StateObject private var store = Store.shared   // the same notebooks Siri sees
     @Environment(\.scenePhase) private var phase
 
     var body: some Scene {

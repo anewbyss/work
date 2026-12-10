@@ -1,30 +1,36 @@
 import SwiftUI
 import PencilKit
 
-// One notebook: write on its pages, turn a page or the whole notebook into text
+// One notebook: write on its pages, turn a page or the whole notebook into text, share it
 @MainActor
 struct NotebookView: View {
     @Binding var book: Notebook
     @State private var index = 0
     @State private var result: ReadResult?
     @State private var busy = false
+    @State private var sharing: SharedFile?
     @AppStorage("fingerDraws") private var fingerDraws = false
 
     private var pageCount: Int { book.pages.count }
+    private var page: Page { book.pages[safe: index] }
 
     private var drawing: Binding<PKDrawing> {
         Binding(
             get: { (try? PKDrawing(data: book.pages[safe: index].drawing)) ?? PKDrawing() },
-            set: { if book.pages.indices.contains(index) { book.pages[index].drawing = $0.dataRepresentation() } }
+            set: {
+                guard book.pages.indices.contains(index) else { return }
+                book.pages[index].drawing = $0.strokes.isEmpty ? Data() : $0.dataRepresentation()
+                book.pages[index].edited = Date()
+            }
         )
     }
 
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
-                RuledPaper()
-                CanvasView(pageID: book.pages[safe: index].id, drawing: drawing, fingerDraws: fingerDraws)
-                if book.pages[safe: index].drawing.isEmpty {
+                PaperView(paper: page.paper)
+                CanvasView(pageID: page.id, drawing: drawing, fingerDraws: fingerDraws)
+                if page.drawing.isEmpty {
                     Text(fingerDraws ? "Write here with Apple Pencil or your finger" : "Write here with Apple Pencil")
                         .font(.title3)
                         .foregroundStyle(Theme.navy.opacity(0.35))
@@ -41,6 +47,7 @@ struct NotebookView: View {
                 Toggle(isOn: $fingerDraws) { Label("Draw with finger", systemImage: "hand.point.up.left") }
                     .toggleStyle(.button)
                     .accessibilityHint("When off, only Apple Pencil writes and your hand can rest on the page")
+                shareMenu
                 Button { readNotebook() } label: { Label("Convert notebook", systemImage: "books.vertical") }
                     .disabled(busy)
                 Button { readPage() } label: { Label("Convert page", systemImage: "bolt.fill") }
@@ -49,13 +56,25 @@ struct NotebookView: View {
             }
         }
         .sheet(item: $result) { r in
-            if let page = r.page {
-                ReadView(title: r.title, text: r.text, onSave: { text in keep(text, on: page) })
-            } else {
-                ReadView(title: r.title, text: r.text, onSave: nil)
-            }
+            let save: ((String) -> Void)? = r.page.map { id in { text in keep(text, on: id) } }
+            ReadView(result: r, onSave: save)
         }
+        .sheet(item: $sharing) { f in ShareSheet(items: [f.url]) }
         .onChange(of: book.id) { _, _ in index = 0 }
+    }
+
+    private var shareMenu: some View {
+        Menu {
+            Button("PDF of the pages", systemImage: "doc.richtext") {
+                sharing = Export.file(Export.pdf(of: book), name: book.title, ext: "pdf").map(SharedFile.init)
+            }
+            Button("Markdown of the typed text", systemImage: "text.alignleft") {
+                sharing = Export.file(Data(Export.markdown(of: book).utf8), name: book.title, ext: "md").map(SharedFile.init)
+            }
+            .disabled(book.keptText.isEmpty)
+            Button("Copy the typed text", systemImage: "doc.on.doc") { UIPasteboard.general.string = book.keptText }
+                .disabled(book.keptText.isEmpty)
+        } label: { Label("Share notebook", systemImage: "square.and.arrow.up") }
     }
 
     private var pageBar: some View {
@@ -70,9 +89,19 @@ struct NotebookView: View {
                 .disabled(index >= pageCount - 1)
                 .accessibilityLabel("Next page")
             Spacer()
-            if pageCount > 1 {
-                Button(role: .destructive) { deletePage() } label: { Label("Delete page", systemImage: "trash") }
-            }
+            Menu {
+                Picker("Paper", selection: paperBinding) {
+                    ForEach(Paper.allCases) { Text($0.name).tag($0) }
+                }
+                Divider()
+                Button("Duplicate page", systemImage: "plus.square.on.square") { duplicatePage() }
+                Button("Move page earlier", systemImage: "arrow.up") { movePage(by: -1) }.disabled(index == 0)
+                Button("Move page later", systemImage: "arrow.down") { movePage(by: 1) }.disabled(index >= pageCount - 1)
+                if pageCount > 1 {
+                    Divider()
+                    Button("Delete page", systemImage: "trash", role: .destructive) { deletePage() }
+                }
+            } label: { Label("Page", systemImage: "doc.badge.ellipsis") }
             Button { addPage() } label: { Label("New page", systemImage: "plus") }
                 .buttonStyle(ChunkyButtonStyle(fill: .white))
         }
@@ -82,12 +111,33 @@ struct NotebookView: View {
         .background(.bar)
     }
 
+    private var paperBinding: Binding<Paper> {
+        Binding(get: { page.paper }, set: { if book.pages.indices.contains(index) { book.pages[index].paper = $0 } })
+    }
+
+    // a new page uses the same paper as the one you're on
     private func addPage() {
-        book.pages.insert(Page(), at: index + 1)
+        book.pages.insert(Page(paper: page.paper), at: index + 1)
         index += 1
     }
 
+    private func duplicatePage() {
+        var copy = page
+        copy.id = UUID()
+        copy.edited = Date()
+        book.pages.insert(copy, at: index + 1)
+        index += 1
+    }
+
+    private func movePage(by step: Int) {
+        let to = index + step
+        guard book.pages.indices.contains(index), book.pages.indices.contains(to) else { return }
+        book.pages.swapAt(index, to)
+        index = to
+    }
+
     private func deletePage() {
+        guard pageCount > 1 else { return }
         book.pages.remove(at: index)
         index = min(index, book.pages.count - 1)
     }
@@ -104,10 +154,11 @@ struct NotebookView: View {
             return
         }
         busy = true
+        let n = index
         Task {
             defer { busy = false }
-            let text = (try? await Reader.readText(picture)) ?? ""
-            result = ReadResult(title: "Page \(index + 1)", text: text, page: page.id)
+            let r = (try? await Reader.reading(picture)) ?? Reader.Reading(text: "", unsure: [])
+            result = ReadResult(title: "Page \(n + 1)", text: r.text, page: page.id, unsure: r.unsure)
         }
     }
 
@@ -116,12 +167,14 @@ struct NotebookView: View {
         Task {
             defer { busy = false }
             var parts: [String] = []
+            var unsure: [Reader.Unsure] = []
             for (n, page) in book.pages.enumerated() {
                 guard let drawing = try? PKDrawing(data: page.drawing), let picture = Reader.picture(of: drawing),
-                      let text = try? await Reader.readText(picture), !text.isEmpty else { continue }
-                parts.append("Page \(n + 1)\n\(text)")
+                      let r = try? await Reader.reading(picture), !r.text.isEmpty else { continue }
+                parts.append("Page \(n + 1)\n\(r.text)")
+                unsure += r.unsure
             }
-            result = ReadResult(title: book.title, text: parts.joined(separator: "\n\n"))
+            result = ReadResult(title: book.title, text: parts.joined(separator: "\n\n"), unsure: unsure)
         }
     }
 }
@@ -129,4 +182,19 @@ struct NotebookView: View {
 extension Array where Element == Page {
     // the page at i, or a blank one while the list is changing
     subscript(safe i: Int) -> Page { indices.contains(i) ? self[i] : Page() }
+}
+
+struct SharedFile: Identifiable {
+    let id = UUID()
+    let url: URL
+    init(_ url: URL) { self.url = url }
+}
+
+// The iPad's share sheet, for files (PDF, Markdown)
+struct ShareSheet: UIViewControllerRepresentable {
+    let items: [Any]
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: items, applicationActivities: nil)
+    }
+    func updateUIViewController(_ vc: UIActivityViewController, context: Context) {}
 }

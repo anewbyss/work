@@ -13,6 +13,10 @@ struct LibraryView: View {
     @State private var result: ReadResult?
     @State private var busy = false
     @State private var problem: String?
+    @State private var query = ""
+    @State private var testing = false
+
+    private var shown: [Notebook] { store.notebooks.filter { $0.matches(query) } }
 
     private let columns = [GridItem(.adaptive(minimum: 170), spacing: 20)]
 
@@ -22,23 +26,30 @@ struct LibraryView: View {
                 VStack(alignment: .leading, spacing: 24) {
                     header
                     LazyVGrid(columns: columns, spacing: 24) {
-                        Button { newNotebook() } label: { NewCover() }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel("New notebook")
-                        ForEach(store.notebooks) { book in
-                            NavigationLink(value: book.id) { Cover(book: book) }
+                        if query.isEmpty {
+                            Button { newNotebook() } label: { NewCover() }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("New notebook")
+                        }
+                        ForEach(shown) { book in
+                            NavigationLink(value: book.id) { Cover(book: book, query: query) }
                                 .buttonStyle(.plain)
                                 .contextMenu {
                                     Button("Rename", systemImage: "pencil") { newTitle = book.title; renaming = book }
+                                    Button("Duplicate", systemImage: "plus.square.on.square") { store.duplicate(book) }
                                     Button("Delete", systemImage: "trash", role: .destructive) { store.delete(book) }
                                 }
                         }
+                    }
+                    if !query.isEmpty && shown.isEmpty {
+                        ContentUnavailableView.search(text: query)
                     }
                 }
                 .padding(24)
             }
             .background(Theme.cream.ignoresSafeArea())
             .navigationTitle("SparkInk Notes")
+            .searchable(text: $query, prompt: "Search titles and typed text")
             .navigationDestination(for: UUID.self) { id in
                 if let i = store.notebooks.firstIndex(where: { $0.id == id }) {
                     NotebookView(book: $store.notebooks[i])
@@ -52,15 +63,17 @@ struct LibraryView: View {
                     if ScannerView.isAvailable {
                         Button { scanning = true } label: { Label("Scan pages", systemImage: "doc.viewfinder") }
                     }
+                    Button { testing = true } label: { Label("Self-test", systemImage: "checklist") }
                 }
             }
+            .sheet(isPresented: $testing) { SelfTestView() }
             .overlay { if busy { ReadingBadge() } }
             .onChange(of: photo) { _, item in if let item { readPhoto(item) } }
             .sheet(isPresented: $scanning) {
                 ScannerView { pages in scanning = false; readScans(pages) } onCancel: { scanning = false }
                     .ignoresSafeArea()
             }
-            .sheet(item: $result) { r in ReadView(title: r.title, text: r.text, onSave: nil) }
+            .sheet(item: $result) { r in ReadView(result: r, onSave: nil) }
             .alert("Rename notebook", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
                 TextField("Title", text: $newTitle)
                 Button("Save") {
@@ -111,8 +124,8 @@ struct LibraryView: View {
                     problem = "That picture could not be opened."
                     return
                 }
-                let text = try await Reader.readText(cg)
-                result = ReadResult(title: "From your photo", text: text.isEmpty ? "No writing found in this picture." : text)
+                let r = try await Reader.reading(cg)
+                result = ReadResult(title: "From your photo", text: r.text.isEmpty ? "No writing found in this picture." : r.text, unsure: r.unsure)
             } catch {
                 problem = error.localizedDescription
             }
@@ -125,11 +138,13 @@ struct LibraryView: View {
         Task {
             defer { busy = false }
             var parts: [String] = []
+            var unsure: [Reader.Unsure] = []
             for (n, page) in pages.enumerated() {
-                guard let cg = Reader.upright(page), let text = try? await Reader.readText(cg) else { continue }
-                parts.append(pages.count > 1 ? "Page \(n + 1)\n\(text)" : text)
+                guard let cg = Reader.upright(page), let r = try? await Reader.reading(cg) else { continue }
+                parts.append(pages.count > 1 ? "Page \(n + 1)\n\(r.text)" : r.text)
+                unsure += r.unsure
             }
-            result = ReadResult(title: "From your scan", text: parts.joined(separator: "\n\n"))
+            result = ReadResult(title: "From your scan", text: parts.joined(separator: "\n\n"), unsure: unsure)
         }
     }
 }
@@ -139,10 +154,25 @@ struct ReadResult: Identifiable {
     var title: String
     var text: String
     var page: UUID? = nil   // set when the text came from one page, so it can be kept with it
+    var unsure: [Reader.Unsure] = []
 }
 
 struct Cover: View {
     let book: Notebook
+    var query = ""
+
+    // where the search word turns up in the typed text, for a hint on the cover
+    private var snippet: String? {
+        guard !query.isEmpty else { return nil }
+        for p in book.pages {
+            if let r = p.text.range(of: query, options: .caseInsensitive) {
+                let from = p.text.index(r.lowerBound, offsetBy: -20, limitedBy: p.text.startIndex) ?? p.text.startIndex
+                let to = p.text.index(r.upperBound, offsetBy: 40, limitedBy: p.text.endIndex) ?? p.text.endIndex
+                return "…" + p.text[from..<to].replacingOccurrences(of: "\n", with: " ") + "…"
+            }
+        }
+        return nil
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -150,6 +180,9 @@ struct Cover: View {
             Text(book.title)
                 .font(.headline)
                 .lineLimit(2)
+            if let snippet {
+                Text(snippet).font(.footnote).lineLimit(3)
+            }
             Text(book.pages.count == 1 ? "1 page" : "\(book.pages.count) pages")
                 .font(.subheadline)
                 .opacity(0.7)
@@ -177,10 +210,11 @@ struct NewCover: View {
 }
 
 struct ReadingBadge: View {
+    var label = "Reading…"
     var body: some View {
         HStack(spacing: 10) {
             ProgressView()
-            Text("Reading…").font(.headline)
+            Text(label).font(.headline)
         }
         .foregroundStyle(Theme.navy)
         .padding(.horizontal, 20)
