@@ -16,20 +16,28 @@ enum SelfTest {
     static let phrase = "Pick up milk and eggs on Friday"
     static let second = "Call Sam about the budget"
 
-    static func run() async -> [Check] {
+    // Which part to check; Shortcuts can run one part at a time
+    enum Part: String, CaseIterable {
+        case all, reader, ink, order, unsure, saving, export, ai
+    }
+
+    static func run(_ part: Part = .all) async -> [Check] {
+        let all = part == .all
         var out: [Check] = []
-        out.append(await readFont("Printed text", .systemFont(ofSize: 44), need: 0.9))
-        for (name, font) in [("Handwriting font: Noteworthy", "Noteworthy-Bold"), ("Handwriting font: Bradley Hand", "BradleyHandITCTT-Bold"),
-                             ("Handwriting font: Marker Felt", "MarkerFelt-Thin"), ("Joined-up font: Snell Roundhand", "SnellRoundhand")] {
-            if let f = UIFont(name: font, size: 48) { out.append(await readFont(name, f, need: 0.7)) }
-            else { out.append(Check(name: name, passed: nil, detail: "font not on this iPad")) }
+        if all || part == .reader {
+            out.append(await readFont("Printed text", .systemFont(ofSize: 44), need: 0.9))
+            for (name, font) in [("Handwriting font: Noteworthy", "Noteworthy-Bold"), ("Handwriting font: Bradley Hand", "BradleyHandITCTT-Bold"),
+                                 ("Handwriting font: Marker Felt", "MarkerFelt-Thin"), ("Joined-up font: Snell Roundhand", "SnellRoundhand")] {
+                if let f = UIFont(name: font, size: 48) { out.append(await readFont(name, f, need: 0.7)) }
+                else { out.append(Check(name: name, passed: nil, detail: "font not on this iPad")) }
+            }
         }
-        out.append(await readInk())
-        out.append(await readingOrder())
-        out.append(unsureWords())
-        out.append(savedNotebooks())
-        out.append(exports())
-        out.append(await appleIntelligence())
+        if all || part == .ink { out.append(await readInk()) }
+        if all || part == .order { out.append(await readingOrder()) }
+        if all || part == .unsure { out.append(unsureWords()) }
+        if all || part == .saving { out.append(savedNotebooks()) }
+        if all || part == .export { out.append(exports()) }
+        if all || part == .ai { out.append(await appleIntelligence()) }
         return out
     }
 
@@ -43,7 +51,7 @@ enum SelfTest {
 
     static func report(_ checks: [Check]) -> String {
         let device = UIDevice.current
-        var lines = ["SparkInk Notes self-test", "\(device.model), \(device.systemName) \(device.systemVersion)", summary(checks), ""]
+        var lines = ["SparkInk Notes self-test, build \(BuildInfo.stamp)", "\(device.model), \(device.systemName) \(device.systemVersion)", summary(checks), ""]
         for c in checks {
             let mark = c.passed == nil ? "SKIP" : (c.passed! ? "PASS" : "FAIL")
             lines.append("\(mark)  \(c.name): \(c.detail)")

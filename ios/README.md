@@ -46,6 +46,9 @@ On a Mac you can also open the folder in Xcode.
    and run it from there. Apps run from Swift Playgrounds may not offer Siri phrases until they've been opened once.
 3. Write a line on a page, go to the Home Screen, and ask Siri: "Convert my last page in SparkInk Notes".
 
+For testing and build help with the Shortcuts app (test runs, end-to-end runs, and reading build errors
+off a screenshot), see [SHORTCUTS.md](SHORTCUTS.md).
+
 ## How it is built
 
 | File | What it does |
@@ -64,3 +67,5 @@ On a Mac you can also open the folder in Xcode.
 | `Export.swift` | Paper styles, PDF and Markdown |
 | `SiriActions.swift` | What Siri and Shortcuts can do |
 | `SelfTest.swift` | The self-test, with known answers |
+| `TestActions.swift` | Test actions for the Shortcuts app |
+| `BuildInfo.swift` | Which build is running |

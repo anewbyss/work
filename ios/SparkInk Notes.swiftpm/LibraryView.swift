@@ -104,6 +104,9 @@ struct LibraryView: View {
                     .font(.title3.weight(.semibold))
                 Text("Reading happens on this iPad: free, private and offline.")
                     .foregroundStyle(.secondary)
+                Text("Build \(BuildInfo.stamp)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
             .foregroundStyle(Theme.navy)
         }
