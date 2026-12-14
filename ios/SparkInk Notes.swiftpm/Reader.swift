@@ -39,8 +39,53 @@ enum Reader {
                 return Line(text: best.string, confidence: best.confidence, box: obs.boundingBox,
                             others: top.dropFirst().map(\.string))
             }
-            return Reader.order(lines)
+            return Reader.order(Reader.dedupe(lines))
         }.value
+    }
+
+    // Vision sometimes reads the same writing twice: a whole line, and again a piece of it, in boxes on top of
+    // each other. Keep the fuller reading and drop the piece, so words don't come out doubled.
+    static func dedupe(_ lines: [Line]) -> [Line] {
+        let fullestFirst = lines.sorted { $0.text.count != $1.text.count ? $0.text.count > $1.text.count : $0.confidence > $1.confidence }
+        var kept: [Line] = []
+        for var line in fullestFirst {
+            line.text = collapseRepeats(line.text)
+            let words = Set(wordsOf(line.text))
+            let doubled = kept.contains { k in
+                let shared = k.box.intersection(line.box)
+                guard !shared.isNull, !words.isEmpty else { return false }
+                let smaller = min(k.box.width * k.box.height, line.box.width * line.box.height)
+                guard smaller > 0, shared.width * shared.height / smaller > 0.5 else { return false }
+                return Double(words.intersection(wordsOf(k.text)).count) / Double(words.count) >= 0.6
+            }
+            if !doubled { kept.append(line) }
+        }
+        return kept
+    }
+
+    static func wordsOf(_ s: String) -> [String] {
+        s.lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init)
+    }
+
+    // "Pick up milk Pick up milk" → "Pick up milk"; "milk milk" → "milk". Short words that are often
+    // doubled on purpose ("had had", "that that") are left alone.
+    static func collapseRepeats(_ s: String) -> String {
+        var w = s.split(separator: " ").map(String.init)
+        let key = { (x: String) in x.lowercased().filter { $0.isLetter || $0.isNumber } }
+        var i = 0
+        while i < w.count {
+            var removed = false
+            for n in stride(from: (w.count - i) / 2, through: 1, by: -1) {
+                let a = w[i..<i + n].map(key), b = w[i + n..<i + 2 * n].map(key)
+                guard a == b, a.joined().count >= 3 else { continue }
+                if n == 1 && ["had", "that", "is", "do", "so", "very", "bye", "no"].contains(a[0]) { continue }
+                w.removeSubrange(i..<i + n)   // drop the first copy, so punctuation after the second stays
+                removed = true
+                break
+            }
+            if !removed { i += 1 }
+        }
+        return w.joined(separator: " ")
     }
 
     static func order(_ lines: [Line]) -> [Line] {

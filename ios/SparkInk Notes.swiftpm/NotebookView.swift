@@ -44,15 +44,23 @@ struct NotebookView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
-                Toggle(isOn: $fingerDraws) { Label("Draw with finger", systemImage: "hand.point.up.left") }
-                    .toggleStyle(.button)
-                    .accessibilityHint("When off, only Apple Pencil writes and your hand can rest on the page")
+                // plain system buttons: the top bar draws its own button shapes (glass on iPadOS 26),
+                // so a style of our own here would show as a button inside a button
+                Button { fingerDraws.toggle() } label: {
+                    Label(fingerDraws ? "Finger draws: on" : "Finger draws: off",
+                          systemImage: fingerDraws ? "hand.point.up.left.fill" : "hand.point.up.left")
+                }
+                .accessibilityHint("When off, only Apple Pencil writes and your hand can rest on the page")
                 shareMenu
-                Button { readNotebook() } label: { Label("Convert notebook", systemImage: "books.vertical") }
-                    .disabled(busy)
-                Button { readPage() } label: { Label("Convert page", systemImage: "bolt.fill") }
-                    .buttonStyle(ChunkyButtonStyle())
-                    .disabled(busy)
+                Menu {
+                    Button("Convert this page", systemImage: "doc.text") { readPage() }
+                    Button("Convert the whole notebook", systemImage: "books.vertical") { readNotebook() }
+                } label: {
+                    Label("Convert", systemImage: "bolt.fill")
+                } primaryAction: { readPage() }
+                .labelStyle(.titleAndIcon)
+                .disabled(busy)
+                .accessibilityHint("Tap to convert this page. Hold for the whole notebook.")
             }
         }
         .sheet(item: $result) { r in

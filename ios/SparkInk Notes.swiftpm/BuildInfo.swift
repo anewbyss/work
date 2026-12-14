@@ -4,7 +4,7 @@ import UIKit
 // the iPad is running the latest zip and not an older copy.
 enum BuildInfo {
     static let version = "1.2"
-    static let round = 3
+    static let round = 4
     static var stamp: String { "\(version) round \(round)" }
 
     // Everything worth knowing when something goes wrong on one iPad and not another

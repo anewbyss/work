@@ -34,7 +34,7 @@ enum SelfTest {
         }
         if all || part == .ink { out.append(await readInk()) }
         if all || part == .order { out.append(await readingOrder()) }
-        if all || part == .unsure { out.append(unsureWords()) }
+        if all || part == .unsure { out.append(unsureWords()); out.append(doubledWords()) }
         if all || part == .saving { out.append(savedNotebooks()) }
         if all || part == .export { out.append(exports()) }
         if all || part == .ai { out.append(await appleIntelligence()) }
@@ -190,6 +190,16 @@ enum SelfTest {
         let weak = Reader.unsure(in: Reader.Line(text: "Pro Socal", confidence: 0.2, box: .zero, others: ["ProSocial"]))
         let ok = fixed == "Notes\nPick up milk today" && weak.count == 1
         return Check(name: "Unsure words", passed: ok, detail: ok ? "found “mllk” (milk, mill) and fixed it" : "fixed to “\(fixed)”, weak line gave \(weak.count)")
+    }
+
+    // The same writing read twice (a whole line and a piece of it, boxes on top of each other) comes out once
+    static func doubledWords() -> Check {
+        let whole = Reader.Line(text: "Pick up milk and eggs", confidence: 0.9, box: CGRect(x: 0.1, y: 0.5, width: 0.6, height: 0.1))
+        let piece = Reader.Line(text: "milk and eggs", confidence: 0.5, box: CGRect(x: 0.35, y: 0.5, width: 0.35, height: 0.1))
+        let below = Reader.Line(text: "Call Sam Sam", confidence: 0.9, box: CGRect(x: 0.1, y: 0.3, width: 0.5, height: 0.1))
+        let got = Reader.text(of: Reader.order(Reader.dedupe([piece, whole, below])))
+        let ok = got == "Pick up milk and eggs\nCall Sam" && Reader.collapseRepeats("I had had enough") == "I had had enough"
+        return Check(name: "Doubled words", passed: ok, detail: "read “\(got.replacingOccurrences(of: "\n", with: " / "))”")
     }
 
     // Saving and loading, including notebooks saved by the first version of the app
