@@ -26,9 +26,9 @@ A native iPad version of SparkInk Notes. It does what the web version can't:
 ## Put it on your iPad
 
 1. Install **Swift Playgrounds** from the App Store. It's free and needs iPadOS 17 or later.
-2. Get `SparkInk-Notes.swiftpm.zip` onto the iPad. For example, save it to Files from the chat, AirDrop it,
+2. Get `SparkInkNotes.swiftpm.zip` onto the iPad. For example, save it to Files from the chat, AirDrop it,
    or download it from GitHub.
-3. In **Files**, tap the zip to unzip it, then tap **SparkInk Notes.swiftpm**. It opens in Swift Playgrounds.
+3. In **Files**, tap the zip to unzip it, then tap **SparkInkNotes.swiftpm**. It opens in Swift Playgrounds.
    You can also open Swift Playgrounds and choose it under **Locations**.
 4. Press **Run** (▶). The first build takes a minute.
 5. Tap the expand button to use the app full screen. Your notebooks stay between runs.
