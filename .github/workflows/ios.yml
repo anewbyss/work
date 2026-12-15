@@ -1,0 +1,41 @@
+name: iPad app
+
+# Builds the Swift Playgrounds app with Xcode for the iPad simulator, so compile errors show up here
+# before the app reaches an iPad. The error lines are listed in the job summary.
+on:
+  push:
+    paths: ['ios/**', '.github/workflows/ios.yml']
+  pull_request:
+    paths: ['ios/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use the newest Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          newest=$(ls -d /Applications/Xcode_*.app | grep -v beta | sort -V | tail -1)
+          sudo xcode-select -s "$newest"
+          xcodebuild -version
+      - name: Schemes
+        working-directory: ios/SparkInkNotes.swiftpm
+        run: xcodebuild -list
+      - name: Build for the iPad simulator
+        working-directory: ios/SparkInkNotes.swiftpm
+        run: |
+          set -o pipefail
+          xcodebuild build -scheme "SparkInk Notes" -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log | grep -E "error:|warning:|BUILD (SUCCEEDED|FAILED)" || status=$?
+          { echo '## Build'; echo '```'; grep -E "error:|BUILD (SUCCEEDED|FAILED)" build.log | sed "s#$PWD/##" | sort -u | head -80; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit ${status:-0}
