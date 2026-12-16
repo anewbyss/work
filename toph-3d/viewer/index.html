@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toph table kit</title>
+<meta name="claude:search" content="Four 3D-printable accessories designed for a Toph, the First Metalbender Commander deck: a stone-wall deck box, clip-on type markers for permanents that become lands or artifacts, a card file for five kinds of token, and a stand with pillars and counter dials. Each model turns in an interactive 3D viewer beside notes on what it solves and how to print it. A Magic: The Gathering tabletop kit in red, green and white.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1f1b16;--deep:#141110;--panel:#2c261f;--ink:#f4efe6;--soft:#c2b6a3;--line:#4a4033;--g:#6fb35a;--w:#f3ecd9;--r:#e0623f;--u:#e0623f;--acc:#d9a441}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Cinzel,Georgia,serif;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,52px)}
+h2{font-size:clamp(24px,3.4vw,34px);margin-bottom:14px}
+h3{font-size:20px;margin-bottom:6px}
+p{margin:0 0 12px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+header{background:linear-gradient(180deg,var(--deep),var(--bg));padding:28px 0 18px}
+header p{color:var(--soft);max-width:70ch;margin-top:10px}
+.pips{display:inline-flex;gap:6px;vertical-align:middle;margin-left:10px}
+.pips i{width:16px;height:16px;border-radius:50%;display:inline-block}
+.stage{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:22px;padding-bottom:30px}
+.view{position:relative;background:radial-gradient(circle at 50% 35%,#4a3f31,var(--deep) 75%);border:1px solid var(--line);border-radius:14px;min-height:460px;overflow:hidden}
+.view canvas{display:block;width:100%;height:100%;position:absolute;inset:0;touch-action:none}
+#load{position:absolute;left:16px;bottom:14px;color:var(--soft);font-size:14px}
+.hint{position:absolute;right:16px;bottom:14px;color:var(--soft);font-size:14px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 14px}
+.tabs button{font:600 16px "Source Sans 3",sans-serif;min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--acc);color:#1d1503;border-color:var(--acc)}
+.tabs button:focus-visible,.view:focus-visible{outline:3px solid var(--u);outline-offset:2px}
+.info{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px}
+.info .tag{color:var(--acc);font-weight:700;font-size:15px}
+.info dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:14px 0 0;font-size:15px}
+.info dt{color:var(--soft)}
+.info dd{margin:0}
+.cards{color:var(--g);font-weight:600}
+section{padding:36px 0;border-top:1px solid var(--line)}
+.why{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.why div{background:var(--panel);border-radius:12px;padding:18px;border-top:4px solid var(--c)}
+.why b{display:block;font-size:30px;font-family:Cinzel,serif;color:var(--c)}
+.why p{font-size:15px;color:var(--soft);margin:6px 0 0}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--soft);font-weight:600}
+.files code{background:var(--deep);padding:2px 6px;border-radius:5px;font-size:14px}
+code{overflow-wrap:anywhere}
+.scroll{overflow-x:auto}
+footer{padding:24px 0 40px;color:var(--soft);font-size:14px}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}.view{min-height:360px}.why{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Toph table kit <span class="pips"><i style="background:var(--r)"></i><i style="background:var(--g)"></i><i style="background:var(--w)"></i></span></h1>
+    <p>Four printable pieces for a deck where permanents keep becoming lands and artifacts. One stores it. The other three keep the board readable: which cards have changed type, five kinds of token, and the counters on The One Ring and Urza's Saga.</p>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="tabs" role="tablist" id="tabs"></div>
+    <div class="stage">
+      <div class="view" id="view" tabindex="0" aria-label="3D model, drag to turn">
+        <span id="load">Loading model…</span><span class="hint">Drag to turn · scroll or pinch to zoom</span>
+      </div>
+      <article class="info" id="info" aria-live="polite"></article>
+    </div>
+  </div>
+
+  <section>
+    <div class="wrap">
+      <h2>Why these four</h2>
+      <p style="color:var(--soft);max-width:70ch">I picked each piece for a job the deck does over and over, where the table state is easy to lose.</p>
+      <div class="why" id="why"></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <h2>Printing</h2>
+      <p style="color:var(--soft);max-width:70ch">Every part prints without supports on an FDM printer. I used PLA settings: 0.2 mm layers, 3 walls, 15% infill. Stone grey for the box and stand, with metallic filament for the clips, suits a metalbender.</p>
+      <div class="scroll">
+      <table class="stack">
+        <thead><tr><th>Part</th><th>Qty</th><th>Size (mm)</th><th>Lay it on the bed</th><th>File</th></tr></thead>
+        <tbody id="parts"></tbody>
+      </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="files">
+    <div class="wrap">
+      <h2>Make it fit your sleeves</h2>
+      <p style="max-width:70ch">Each model is a parametric OpenSCAD file. The sizes they share are in <code>common.scad</code>: <code>card_w = 69</code> and <code>card_h = 94</code> fit double-sleeved cards. Use about 67 × 92 for single sleeves. The deck box's <code>deck_t = 72</code> is the thickness of the card stack. Measure your sleeved deck and change it before printing. The clips' <code>gap = 0.9</code> is the thickness of one sleeved card: use 0.7 for single sleeves.</p>
+      <p style="max-width:70ch">The files are in the <code>toph-3d/</code> folder of the work repository. The ready-to-slice STLs are in <code>toph-3d/stl/</code>.</p>
+    </div>
+  </section>
+</main>
+<footer><div class="wrap">Models designed for a Toph, the First Metalbender Commander deck. Card names are the deck's own. No card art is reproduced.</div></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const C={stone:0x9c9488,dark:0x6f675c,metal:0xb9b2a5,green:0x5f9e50,red:0xc9583a,gold:0xc9a54e,card:0xf3ecd9};
+const models=[
+ {id:'vault',name:'Wall Vault deck box',tag:'Storage',
+  parts:[['m/1a.json',C.stone],['m/1b.json',C.dark]],note:'Body and cap. The cap is shown lifted off.',
+  what:'Holds all 100 cards double-sleeved, with a side bay for tokens and dice. Rows of stones are cut into the sides. Put Toph at the front of the deck and the square gate in the front wall shows it. The cap slides over the neck, and the notches in its rim form battlements.',
+  cards:'The walls are 3 mm thick, so the cap and the neck each keep at least 1.3 mm of plastic.',
+  size:'76.5 × 107 × 102 with the cap on',print:'Body upright, cap top-down'},
+ {id:'clips',name:'Type clips',tag:'Type changes',
+  parts:[['m/2a.json',C.metal]],note:'One print plate: 6 LAND, 4 ARTIFACT, 2 blank.',
+  what:'Permanents in this deck keep picking up extra card types. Slide a clip onto a card\'s edge and everyone at the table can see that it now counts as a land or an artifact. Each clip grips the sleeve with a small nub. The label faces up when the card lies flat.',
+  cards:'Ashaya makes your nontoken creatures Forests. Liquimetal Torque makes a permanent an artifact until end of turn. Lotus Cobra, Inventors\' Fair and Urza\'s Saga care what is a land or an artifact. Mycosynth Lattice makes every permanent an artifact, so you won\'t need clips while it\'s out.',
+  size:'Each clip 41 × 5 × 12',print:'Standing up, as laid out'},
+ {id:'quarry',name:'Token Quarry',tag:'Tokens',
+  parts:[['m/3a.json',C.green]],note:'One piece.',
+  what:'A card file with a slot for each kind of token this deck makes. Each slot holds about 25 sleeved token cards, and its label runs up the outside wall beside it. A pocket on the ledge holds a 16 mm die per slot for when a pile gets too big to count.',
+  cards:'Treasure and Food from Tireless Provisioner and Treasure Vault, Insects from Scute Swarm, 5/3 Elementals from Titania, and Constructs from Urza\'s Saga.',
+  size:'99 × 98 × 58',print:'Upright'},
+ {id:'pillars',name:'Toph\'s Pillars',tag:'Command zone + counters',
+  parts:[['m/4a.json',C.stone],['m/4b.json',C.gold],['m/4c.json',C.card,.35]],note:'Stand and two dials. The pale panel shows where the card sits.',
+  what:'Toph stands between two stone pillars, leaning back 12°. Each rock is a faceted shape generated from a fixed seed, so a reprint comes out the same. Two dials on the plinth hold the counters that are easiest to lose track of.',
+  cards:'RING counts burden counters on The One Ring (0–9). SAGA counts lore counters on Urza\'s Saga (I–III), so you can see when it will make a Construct and when it will be sacrificed.',
+  size:'125 × 89 × 66, dials Ø 29',print:'Stand flat on its base, dials flat'}
+];
+const why=[
+ ['Lands',' and artifacts that aren\'t printed that way','Ashaya, Liquimetal Torque and Mycosynth Lattice change card types mid-game','var(--g)'],
+ ['5',' kinds of token','Treasure, Food, Insect, Elemental and Construct tokens all show up','var(--acc)'],
+ ['Counters',' that run out the clock','Burden counters on The One Ring and lore counters on Urza\'s Saga decide what happens next','var(--r)'],
+ ['100',' cards to carry','A double-sleeved Commander deck plus tokens and dice needs a box made to fit','var(--w)']
+];
+const parts=[
+ ['Vault body',1,'76.5 × 108 × 82','Open end up','1_vault_body.stl'],
+ ['Vault cap',1,'76.5 × 107 × 42','Top face down','1_vault_cap.stl'],
+ ['Type clips (set of 12)',1,'90 × 53 × 12 plate','Standing, as laid out','2_type_clips_set.stl'],
+ ['Token Quarry',1,'99 × 98 × 58','Upright','3_token_quarry.stl'],
+ ['Pillars stand',1,'125 × 89 × 66','Flat on its base','4_pillars_stand.stl'],
+ ['RING dial (0–9)',1,'Ø 29 × 3.8','Numbers up','4_pillars_ring.stl'],
+ ['SAGA dial (I–III)',1,'Ø 29 × 3.8','Numbers up','4_pillars_saga.stl']
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.getElementById('why').innerHTML=why.map(w=>`<div style="--c:${w[3]}"><b>${esc(w[0])}</b><strong>${esc(w[1])}</strong><p>${esc(w[2])}</p></div>`).join('');
+document.getElementById('parts').innerHTML=parts.map(p=>`<tr>${p.map((c,i)=>`<td>${i==4?`<code>${esc(c)}</code>`:esc(c)}</td>`).join('')}</tr>`).join('');
+const tabs=document.getElementById('tabs');
+tabs.innerHTML=models.map((m,i)=>`<button role="tab" id="t-${m.id}" aria-selected="false" data-i="${i}">${i+1}. ${esc(m.name)}</button>`).join('');
+
+const view=document.getElementById('view'),load=document.getElementById('load');
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+view.prepend(renderer.domElement);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(35,1,1,5000);
+scene.add(new THREE.HemisphereLight(0xdff2ff,0x0b2236,0.85));
+const sun=new THREE.DirectionalLight(0xffffff,0.8);sun.position.set(200,400,300);scene.add(sun);
+const rim=new THREE.DirectionalLight(0x8fc8ff,0.4);rim.position.set(-300,150,-250);scene.add(rim);
+const controls=new THREE.OrbitControls(cam,renderer.domElement);
+controls.enableDamping=true;controls.autoRotate=!matchMedia('(prefers-reduced-motion: reduce)').matches;controls.autoRotateSpeed=1.2;
+controls.addEventListener('start',()=>controls.autoRotate=false);
+const disc=new THREE.Mesh(new THREE.CircleGeometry(1,64),new THREE.MeshBasicMaterial({color:0x0d0a08,transparent:true,opacity:.55}));
+disc.rotation.x=-Math.PI/2;scene.add(disc);
+let group=null;const cache={};
+
+function parse(buf){
+  const dv=new DataView(buf),n=dv.getUint32(80,true),pos=new Float32Array(n*9);
+  for(let i=0;i<n;i++){const o=84+i*50+12;for(let k=0;k<9;k++)pos[i*9+k]=dv.getFloat32(o+k*4,true);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.computeVertexNormals();return g;
+}
+async function get(url){
+  if(cache[url])return cache[url];
+  const r=await fetch(url);if(!r.ok)throw new Error(url);
+  const len=+r.headers.get('Content-Length')||0,rd=r.body.getReader(),chunks=[];let got=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;chunks.push(value);got+=value.length;load.textContent=`Loading model… ${(got/1024).toFixed(0)} KB${len?` of ${(len/1024).toFixed(0)} KB`:''}`;}
+  const buf=new Uint8Array(got);let o=0;for(const c of chunks){buf.set(c,o);o+=c.length;}
+  const b=atob(JSON.parse(new TextDecoder().decode(buf)).stl),raw=new Uint8Array(b.length);for(let i=0;i<b.length;i++)raw[i]=b.charCodeAt(i);
+  return cache[url]=parse(raw.buffer);
+}
+let token=0;
+async function show(i){
+  const m=models[i],my=++token;
+  for(const b of tabs.children)b.setAttribute('aria-selected',b.dataset.i==i);
+  document.getElementById('info').innerHTML=`<span class="tag">${esc(m.tag)}</span><h3>${esc(m.name)}</h3><p>${esc(m.what)}</p><p class="cards">${esc(m.cards)}</p><dl><dt>Size</dt><dd>${esc(m.size)}</dd><dt>Print</dt><dd>${esc(m.print)}</dd><dt>Parts</dt><dd>${esc(m.note)}</dd></dl>`;
+  if(location.hash.slice(1)!==m.id)history.replaceState(null,'','#'+m.id);
+  load.hidden=false;load.textContent='Loading model…';
+  try{
+    const geos=await Promise.all(m.parts.map(p=>get(p[0])));
+    if(my!==token)return;
+    if(group)scene.remove(group);
+    group=new THREE.Group();
+    geos.forEach((g,k)=>{const op=m.parts[k][2];group.add(new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:m.parts[k][1],roughness:.55,metalness:.05,transparent:!!op,opacity:op||1,depthWrite:!op})));});
+    group.rotation.x=-Math.PI/2;scene.add(group);
+    const box=new THREE.Box3().setFromObject(group),c=box.getCenter(new THREE.Vector3()),s=box.getSize(new THREE.Vector3());
+    group.position.sub(new THREE.Vector3(c.x,box.min.y,c.z));
+    const r=Math.max(s.x,s.y,s.z);
+    disc.scale.setScalar(r*0.8);disc.position.y=-0.2;
+    controls.target.set(0,s.y*0.42,0);
+    cam.position.set(r*1.35,r*1.05,r*1.65);cam.near=r/50;cam.far=r*40;cam.updateProjectionMatrix();
+    controls.autoRotate=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+    load.hidden=true;
+  }catch(e){load.textContent='The model could not load. Try reloading the page.';}
+}
+tabs.addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(+b.dataset.i)});
+tabs.addEventListener('keydown',e=>{const k={ArrowRight:1,ArrowLeft:-1}[e.key];if(!k)return;const cur=[...tabs.children].findIndex(b=>b.getAttribute('aria-selected')=='true');const n=(cur+k+models.length)%models.length;tabs.children[n].focus();show(n);});
+function size(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
+const ro=new ResizeObserver(size);ro.observe(view);
+(function loop(){requestAnimationFrame(loop);controls.update();renderer.render(scene,cam);})();
+const start=()=>{const i=models.findIndex(m=>m.id===location.hash.slice(1));show(i<0?0:i);};
+addEventListener('hashchange',start);start();
+}
+</script>
+</body>
+</html>

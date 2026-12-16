@@ -8,11 +8,11 @@ include <common.scad>
 part       = "both";   // "body", "cap", "both", or "capview" (cap lifted, for previews)
 deck_t     = 72;       // thickness of the card stack: 100 cards, double sleeved
 bay_t      = 26;       // token and dice bay
-wall       = 2;
+wall       = 2.8;      // thick enough that both the cap and the neck keep 1.2 mm or more
 body_h     = 82;       // the cards stand above this so you can grab them
 cap_h      = 40;       // tall enough to clear the cards when seated
 neck       = 22;       // how far the cap overlaps the body
-step       = 1.2;      // the neck is this much thinner than the wall
+step       = 1.5;      // the neck is this much thinner than the wall
 
 in_x  = card_w + 1.5;
 out_x = in_x + 2 * wall;
