@@ -1,7 +1,7 @@
 // 3. MANA PILLAR, tuned for a Bambu Lab P1S (0.4 mm nozzle).
 // A floating-mana counter you turn like a stack of earthbent stones.
-// Food Chain, Lotus Field, Treasure and Sol Ring can leave a lot of mana floating.
-// Four stone rings turn on a pillar, one per mana type: white, red, green and colourless.
+// A universal floating-mana counter for any deck: six stone rings turn on a pillar,
+// one per mana type: white, blue, black, red, green and colourless.
 // Each ring has 20 flat faces numbered 0 to 19.
 //
 // What makes it work:
@@ -18,7 +18,7 @@
 include <common.scad>
 
 part   = "both";    // "plinth", "ring", "cap", "fittest" or "both"
-colors = ["W", "R", "G", "C"];
+colors = ["W", "U", "B", "R", "G", "C"];   // top to bottom. Remove any you never need.
 faces  = 20;
 ring_h = 11;
 ring_r = 26;        // centre to the middle of a face (faces are 8.2 mm wide)
