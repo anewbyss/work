@@ -98,7 +98,7 @@ footer{padding:24px 0 40px;color:var(--soft);font-size:14px}
     <div class="wrap">
       <h2>Make it fit your sleeves</h2>
       <p style="max-width:70ch">Each model is a parametric OpenSCAD file. The sizes they share are in <code>common.scad</code>: <code>card_w = 69</code> and <code>card_h = 94</code> fit double-sleeved cards. Use about 67 × 92 for single sleeves. In the drawer box, <code>deck_t = 72</code> is the height of the card stack lying flat. Measure your sleeved deck and change it before printing. The clips' <code>gap = 0.9</code> is the thickness of one sleeved card: use 0.7 for single sleeves.</p>
-      <p style="max-width:70ch">The files are in the <code>toph-3d/</code> folder of the work repository. The ready-to-slice STLs are in <code>toph-3d/stl/</code>.</p>
+      <p style="max-width:70ch">The files are in the <code>toph-3d/</code> folder of the work repository. The ready-to-slice STLs are in <code>toph-3d/stl/</code>. The Mana Pillar also has Bambu Studio project files and a P1S print guide in <code>toph-3d/bambu/</code>.</p>
     </div>
   </section>
 </main>
@@ -122,9 +122,9 @@ const models=[
   size:'Ø 136 × 26, rings Ø 82 and Ø 120',print:'Base and both rings flat, numbers up'},
  {id:'pillar',name:'Mana Pillar',tag:'Floating mana',
   parts:[['m/3a.json',C.stone],['m/3r0.json',C.W],['m/3r1.json',C.R],['m/3r2.json',C.G],['m/3r3.json',C.X],['m/3c.json',C.dark]],note:'Plinth, four rings and a rock cap that presses on.',
-  what:'Four stone rings turn on a pillar, one each for white, red, green and colourless mana. Each ring has 20 flat faces numbered 0 to 19. Turn a ring until the amount you have floating faces you. The letters on the standing stone beside the stack say which ring is which.',
-  cards:'For Food Chain, Lotus Field, Lotus Petal, Treasure, Sol Ring and anything else that leaves mana floating. Print each ring in its own colour.',
-  size:'81 × 60 × 61, rings Ø 49',print:'Plinth upright, rings flat, cap on its flat side'},
+  what:'Four stone rings turn on a pillar, one each for white, red, green and colourless mana, with 20 faces numbered 0 to 19. Each ring clicks: a springy arm inside it drops a nub into one of 20 grooves on the post, so the number stops square to the front, between the arrow on the plinth and the arrow on the cap. A flat on the post means the cap only fits facing forward, and small ribs inside the cap hold it on.',
+  cards:'For Food Chain, Lotus Field, Lotus Petal, Treasure, Sol Ring and anything else that leaves mana floating. Tuned for a Bambu Lab P1S, with Bambu Studio project files and a fit test.',
+  size:'96 × 79 × 61, rings Ø 53',print:'Plinth upright, rings flat, cap on its flat side'},
  {id:'clips',name:'Metalbender clips',tag:'Type changes',
   parts:[['m/4a.json',C.silver]],note:'One print plate: 6 LAND and 6 ARTIFACT.',
   what:'Clips that slide onto a card\'s edge when it changes type. You can tell them apart by shape across the table: LAND is a jagged slab of rock, and ARTIFACT is a metal strip with a wave in its top edge and rivets at both ends. A small nub grips the sleeve.',
@@ -143,9 +143,10 @@ const parts=[
  ['Seismic base',1,'Ø 136 × 26','Flat','2_seismic_base.stl'],
  ['Ones ring (0–9)',1,'Ø 82 × 6','Numbers up','2_seismic_ones.stl'],
  ['Tens ring (0–90)',1,'Ø 120 × 6','Numbers up','2_seismic_tens.stl'],
- ['Mana plinth',1,'81 × 60 × 61','Upright','3_pillar_plinth.stl'],
- ['Mana ring (0–19)',4,'Ø 49 × 11','Flat','3_pillar_ring.stl'],
- ['Pillar cap',1,'28 × 26 × 14','Flat side down','3_pillar_cap.stl'],
+ ['Mana plinth',1,'96 × 79 × 61','Upright','3_pillar_plinth.stl'],
+ ['Mana ring (0–19)',4,'Ø 53 × 11','Flat','3_pillar_ring.stl'],
+ ['Pillar fit test',1,'Ø 30 × 20','Flat','3_pillar_fittest.stl'],
+ ['Pillar cap',1,'30 × 28 × 15','Flat side down','3_pillar_cap.stl'],
  ['Metalbender clips',1,'93 × 58 × 16 plate','Standing, as laid out','4_metalbender_clips_set.stl']
 ];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
