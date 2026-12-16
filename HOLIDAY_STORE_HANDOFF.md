@@ -12,7 +12,7 @@ As of Wed 12/16/2026. Read this first; it replaces the earlier session's history
 
 ## Event
 
-- Youth CNCT (East Connect side), 41 SE 102nd Ave, Portland. Bryce is the overall lead.
+- Youth CNCT (East Connect side), 43 SE 102nd Ave, Portland, (503) 753-1506. Bryce is the overall lead.
 - Sun 12/20 prep and pickups, 9:00-5:30 (weekend shift).
 - Mon 12/21 students 9-17, 12:00-6:30. Tue 12/22 all youth 9-25, 12:00-6:30.
 - Wed 12/23 wrap party with Santa, 3:00-6:30, food, everything must go.
