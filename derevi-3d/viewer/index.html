@@ -110,22 +110,22 @@ footer{padding:24px 0 40px;color:var(--soft);font-size:14px}
 const C={white:0xe9e4d6,green:0x4fae6a,blue:0x4d97d6,gold:0xc9a54e,card:0xf3ecd9};
 const models=[
  {id:'aerie',name:'Aerie deck box',tag:'Storage',
-  parts:[['m/1a.stl',C.white],['m/1b.stl',C.blue]],note:'Body and cap. The cap is shown lifted off.',
+  parts:[['m/1a.json',C.white],['m/1b.json',C.blue]],note:'Body and cap. The cap is shown lifted off.',
   what:'Holds all 100 cards double-sleeved, with a separate bay for tokens and dice. The cap slides over a stepped neck. Put Derevi at the front of the deck and the pointed window in the front wall shows it.',
   cards:'Scute Swarm, Helm of the Host and the deck\'s other token makers fill the side bay.',
   size:'74.5 × 104 × 100 with the cap on',print:'Body upright, cap top-down'},
  {id:'hive',name:'Scute Hive',tag:'Tokens + landfall',
-  parts:[['m/2a.stl',C.green],['m/2b.stl',C.white]],note:'Tray and dial. The dial sits loose on its peg.',
+  parts:[['m/2a.json',C.green],['m/2b.json',C.white]],note:'Tray and dial. The dial sits loose on its peg.',
   what:'Scute Swarm makes a 1/1 Insect for each land that enters. Once you control six or more lands, it copies itself instead, and the count climbs fast. The well holds a stack of Insect token cards. The seven honeycomb cells take a 16 mm die each, one die per pile. The dial counts your lands from 1 to 12, and the 6 has a dot so you can see when copying starts.',
   cards:'Landfall comes from Cultivate, Farseek, Crop Rotation, Fabled Passage and every land drop.',
   size:'141 × 104 × 14 (18 at the peg), dial Ø 35',print:'Tray and dial flat, open side up'},
  {id:'gate',name:'Flicker Gate',tag:'Blink + loops',
-  parts:[['m/3a.stl',C.blue],['m/3b.stl',C.white]],note:'Tray and two dials. The dials sit loose on their pegs.',
+  parts:[['m/3a.json',C.blue],['m/3b.json',C.white]],note:'Tray and two dials. The dials sit loose on their pegs.',
   what:'A card that is exiled and coming back goes in the well under the gate, labelled "returns at end step", so nobody forgets it. Restoration Angel and Felidar Guardian blink each other in a loop that can go on as long as you like. Use the tens and ones dials to set the number of loops you announce, up to 99.',
   cards:'Soulherder, Cloudshift, Restoration Angel, Felidar Guardian and Emiel the Blessed. Elesh Norn doubles the enter-the-battlefield triggers, Peregrine Drake untaps lands on every loop, and Soul Warden gains life on every loop.',
   size:'78.5 × 147.5 × 83, dials Ø 31',print:'Tray standing as shown, dials flat'},
  {id:'perch',name:'Derevi\'s Perch',tag:'Command zone',
-  parts:[['m/4a.stl',C.gold],['m/4b.stl',C.card,.35]],note:'The pale panel shows where the card sits. Print only the stand.',
+  parts:[['m/4a.json',C.gold],['m/4b.json',C.card,.35]],note:'The pale panel shows where the card sits. Print only the stand.',
   what:'A stand shaped like spread wings. It holds Derevi in a slot leaning back 15°, so everyone can see the command zone. Derevi\'s {1}{G}{W}{U} ability puts it onto the battlefield without casting it, so it never pays commander tax and can come back as often as you have the mana.',
   cards:'Derevi, Empyrial Tactician. The G, W and U pips on the front are recessed so you can paint them.',
   size:'100 × 65 × 13, card slot 1.8 wide',print:'Flat on the base'}
@@ -137,13 +137,13 @@ const why=[
  ['100',' cards to carry','A double-sleeved Commander deck plus tokens and dice needs a box made to fit','var(--w)']
 ];
 const parts=[
- ['Aerie body',1,'74.5 × 104 × 82','Open end up','1_aerie_body.stl'],
- ['Aerie cap',1,'74.5 × 104 × 40','Top face down','1_aerie_cap.stl'],
- ['Hive tray',1,'141 × 104 × 18','Flat','2_hive_tray.stl'],
- ['Land dial (1–12)',1,'Ø 35 × 3.8','Numbers up','2_hive_dial.stl'],
- ['Gate tray',1,'78.5 × 147.5 × 83','Flat, gate standing','3_gate_tray.stl'],
- ['Counter dial (0–9)',2,'Ø 31 × 3.8','Numbers up','3_gate_dial_x2.stl'],
- ['Perch',1,'100 × 65 × 13','Flat','4_perch.stl']
+ ['Aerie body',1,'74.5 × 104 × 82','Open end up','1_aerie_body.json'],
+ ['Aerie cap',1,'74.5 × 104 × 40','Top face down','1_aerie_cap.json'],
+ ['Hive tray',1,'141 × 104 × 18','Flat','2_hive_tray.json'],
+ ['Land dial (1–12)',1,'Ø 35 × 3.8','Numbers up','2_hive_dial.json'],
+ ['Gate tray',1,'78.5 × 147.5 × 83','Flat, gate standing','3_gate_tray.json'],
+ ['Counter dial (0–9)',2,'Ø 31 × 3.8','Numbers up','3_gate_dial_x2.json'],
+ ['Perch',1,'100 × 65 × 13','Flat','4_perch.json']
 ];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 document.getElementById('why').innerHTML=why.map(w=>`<div style="--c:${w[3]}"><b>${esc(w[0])}</b><strong>${esc(w[1])}</strong><p>${esc(w[2])}</p></div>`).join('');
@@ -178,7 +178,8 @@ async function get(url){
   const len=+r.headers.get('Content-Length')||0,rd=r.body.getReader(),chunks=[];let got=0;
   for(;;){const {done,value}=await rd.read();if(done)break;chunks.push(value);got+=value.length;load.textContent=`Loading model… ${(got/1024).toFixed(0)} KB${len?` of ${(len/1024).toFixed(0)} KB`:''}`;}
   const buf=new Uint8Array(got);let o=0;for(const c of chunks){buf.set(c,o);o+=c.length;}
-  return cache[url]=parse(buf.buffer);
+  const b=atob(JSON.parse(new TextDecoder().decode(buf)).stl),raw=new Uint8Array(b.length);for(let i=0;i<b.length;i++)raw[i]=b.charCodeAt(i);
+  return cache[url]=parse(raw.buffer);
 }
 let token=0;
 async function show(i){
