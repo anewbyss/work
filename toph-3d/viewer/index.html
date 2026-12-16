@@ -4,25 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Toph table kit</title>
-<meta name="claude:search" content="Four 3D-printable accessories designed for a Toph, the First Metalbender Commander deck: a stone-wall deck box, clip-on type markers for permanents that become lands or artifacts, a card file for five kinds of token, and a stand with pillars and counter dials. Each model turns in an interactive 3D viewer beside notes on what it solves and how to print it. A Magic: The Gathering tabletop kit in red, green and white.">
+<meta name="claude:search" content="Four 3D-printable accessories for a Toph, the First Metalbender Commander deck, inspired by earthbending and metalbending: a deck box that slides open like a stone drawer, a commander stand ringed by seismic life-counter dials, a stone pillar of turning mana counters, and rock and metal clips that mark cards that become lands or artifacts. Each model turns in an interactive 3D viewer beside notes on what it does and how to print it.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#1f1b16;--deep:#141110;--panel:#2c261f;--ink:#f4efe6;--soft:#c2b6a3;--line:#4a4033;--g:#6fb35a;--w:#f3ecd9;--r:#e0623f;--u:#e0623f;--acc:#d9a441}
+:root{color-scheme:dark;--bg:#18211a;--deep:#0f1510;--panel:#223024;--ink:#f1ecdc;--soft:#bdb79d;--line:#3c4d3a;--g:#7cae5e;--w:#f3ecd9;--r:#d9643f;--u:#d9643f;--acc:#d8b45a}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:Cinzel,Georgia,serif;line-height:1.05;margin:0}
+h1,h2,h3{font-family:Marcellus,Georgia,serif;line-height:1.05;margin:0}
 h1{font-size:clamp(32px,5vw,52px)}
 h2{font-size:clamp(24px,3.4vw,34px);margin-bottom:14px}
 h3{font-size:20px;margin-bottom:6px}
 p{margin:0 0 12px}
 .wrap{max-width:1240px;margin:0 auto;padding:0 20px}
-header{background:linear-gradient(180deg,var(--deep),var(--bg));padding:28px 0 18px}
+header{background:linear-gradient(180deg,var(--deep),var(--bg));padding:28px 0 18px;position:relative;overflow:hidden}header .wrap{position:relative}header svg{position:absolute;right:-60px;top:-120px;width:520px;height:520px;opacity:.5;pointer-events:none}@media(max-width:700px){header svg{right:-200px;opacity:.3}}
 header p{color:var(--soft);max-width:70ch;margin-top:10px}
 .pips{display:inline-flex;gap:6px;vertical-align:middle;margin-left:10px}
 .pips i{width:16px;height:16px;border-radius:50%;display:inline-block}
 .stage{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:22px;padding-bottom:30px}
-.view{position:relative;background:radial-gradient(circle at 50% 35%,#4a3f31,var(--deep) 75%);border:1px solid var(--line);border-radius:14px;min-height:460px;overflow:hidden}
+.view{position:relative;background:radial-gradient(circle at 50% 35%,#3d4a35,var(--deep) 75%);border:1px solid var(--line);border-radius:14px;min-height:460px;overflow:hidden}
 .view canvas{display:block;width:100%;height:100%;position:absolute;inset:0;touch-action:none}
 #load{position:absolute;left:16px;bottom:14px;color:var(--soft);font-size:14px}
 .hint{position:absolute;right:16px;bottom:14px;color:var(--soft);font-size:14px}
@@ -39,7 +39,7 @@ header p{color:var(--soft);max-width:70ch;margin-top:10px}
 section{padding:36px 0;border-top:1px solid var(--line)}
 .why{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
 .why div{background:var(--panel);border-radius:12px;padding:18px;border-top:4px solid var(--c)}
-.why b{display:block;font-size:30px;font-family:Cinzel,serif;color:var(--c)}
+.why b{display:block;font-size:30px;font-family:Marcellus,serif;color:var(--c)}
 .why p{font-size:15px;color:var(--soft);margin:6px 0 0}
 table{border-collapse:collapse;width:100%;font-size:15px}
 th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -55,9 +55,10 @@ footer{padding:24px 0 40px;color:var(--soft);font-size:14px}
 </head>
 <body>
 <header>
+  <svg viewBox="-100 -100 200 200" aria-hidden="true"><g fill="none" stroke="#d8b45a" stroke-width=".6"><circle r="14" opacity="0.90"/><circle r="25" opacity="0.79"/><circle r="36" opacity="0.68"/><circle r="47" opacity="0.57"/><circle r="58" opacity="0.46"/><circle r="69" opacity="0.35"/><circle r="80" opacity="0.24"/><circle r="91" opacity="0.13"/></g><g fill="#d8b45a" transform="translate(-6 -4) scale(1.1)"><ellipse cx="0" cy="4" rx="5.5" ry="7.4"/><ellipse cx=".8" cy="11" rx="4.4" ry="5"/><circle cx="-3.6" cy="-15.5" r="2.3"/><circle cx=".4" cy="-16.8" r="1.8"/><circle cx="3.6" cy="-16" r="1.6"/><circle cx="6" cy="-14" r="1.35"/><circle cx="7.6" cy="-11.2" r="1.15"/></g></svg>
   <div class="wrap">
     <h1>Toph table kit <span class="pips"><i style="background:var(--r)"></i><i style="background:var(--g)"></i><i style="background:var(--w)"></i></span></h1>
-    <p>Four printable pieces for a deck where permanents keep becoming lands and artifacts. One stores it. The other three keep the board readable: which cards have changed type, five kinds of token, and the counters on The One Ring and Urza's Saga.</p>
+    <p>Four printable pieces inspired by earthbending and metalbending. Each one moves: a stone drawer slides out, rings turn like waves through the ground, and clips bend round your cards. Each one also does a job in this deck: storage, life total, floating mana, and cards that become lands or artifacts.</p>
   </div>
 </header>
 
@@ -83,7 +84,7 @@ footer{padding:24px 0 40px;color:var(--soft);font-size:14px}
   <section>
     <div class="wrap">
       <h2>Printing</h2>
-      <p style="color:var(--soft);max-width:70ch">Every part prints without supports on an FDM printer. I used PLA settings: 0.2 mm layers, 3 walls, 15% infill. Stone grey for the box and stand, with metallic filament for the clips, suits a metalbender.</p>
+      <p style="color:var(--soft);max-width:70ch">Every part prints without supports on an FDM printer. I used PLA settings: 0.2 mm layers, 3 walls, 15% infill. Stone grey for the box and stand, jade green for the rings, and silk silver for the artifact clips match the deck.</p>
       <div class="scroll">
       <table class="stack">
         <thead><tr><th>Part</th><th>Qty</th><th>Size (mm)</th><th>Lay it on the bed</th><th>File</th></tr></thead>
@@ -96,7 +97,7 @@ footer{padding:24px 0 40px;color:var(--soft);font-size:14px}
   <section class="files">
     <div class="wrap">
       <h2>Make it fit your sleeves</h2>
-      <p style="max-width:70ch">Each model is a parametric OpenSCAD file. The sizes they share are in <code>common.scad</code>: <code>card_w = 69</code> and <code>card_h = 94</code> fit double-sleeved cards. Use about 67 × 92 for single sleeves. The deck box's <code>deck_t = 72</code> is the thickness of the card stack. Measure your sleeved deck and change it before printing. The clips' <code>gap = 0.9</code> is the thickness of one sleeved card: use 0.7 for single sleeves.</p>
+      <p style="max-width:70ch">Each model is a parametric OpenSCAD file. The sizes they share are in <code>common.scad</code>: <code>card_w = 69</code> and <code>card_h = 94</code> fit double-sleeved cards. Use about 67 × 92 for single sleeves. In the drawer box, <code>deck_t = 72</code> is the height of the card stack lying flat. Measure your sleeved deck and change it before printing. The clips' <code>gap = 0.9</code> is the thickness of one sleeved card: use 0.7 for single sleeves.</p>
       <p style="max-width:70ch">The files are in the <code>toph-3d/</code> folder of the work repository. The ready-to-slice STLs are in <code>toph-3d/stl/</code>.</p>
     </div>
   </section>
@@ -107,43 +108,45 @@ footer{padding:24px 0 40px;color:var(--soft);font-size:14px}
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script>
 {
-const C={stone:0x9c9488,dark:0x6f675c,metal:0xb9b2a5,green:0x5f9e50,red:0xc9583a,gold:0xc9a54e,card:0xf3ecd9};
+const C={stone:0x9a948a,dark:0x6c665d,jade:0x5f9a5a,gold:0xc9a54e,silver:0xc4c7cc,card:0xf3ecd9,W:0xeee6cf,R:0xc65a3a,G:0x4f8f4a,X:0x8e8a84};
 const models=[
- {id:'vault',name:'Wall Vault deck box',tag:'Storage',
-  parts:[['m/1a.json',C.stone],['m/1b.json',C.dark]],note:'Body and cap. The cap is shown lifted off.',
-  what:'Holds all 100 cards double-sleeved, with a side bay for tokens and dice. Rows of stones are cut into the sides. Put Toph at the front of the deck and the square gate in the front wall shows it. The cap slides over the neck, and the notches in its rim form battlements.',
-  cards:'The walls are 3 mm thick, so the cap and the neck each keep at least 1.3 mm of plastic.',
-  size:'76.5 × 107 × 102 with the cap on',print:'Body upright, cap top-down'},
- {id:'clips',name:'Type clips',tag:'Type changes',
-  parts:[['m/2a.json',C.metal]],note:'One print plate: 6 LAND, 4 ARTIFACT, 2 blank.',
-  what:'Permanents in this deck keep picking up extra card types. Slide a clip onto a card\'s edge and everyone at the table can see that it now counts as a land or an artifact. Each clip grips the sleeve with a small nub. The label faces up when the card lies flat.',
-  cards:'Ashaya makes your nontoken creatures Forests. Liquimetal Torque makes a permanent an artifact until end of turn. Lotus Cobra, Inventors\' Fair and Urza\'s Saga care what is a land or an artifact. Mycosynth Lattice makes every permanent an artifact, so you won\'t need clips while it\'s out.',
-  size:'Each clip 41 × 5 × 12',print:'Standing up, as laid out'},
- {id:'quarry',name:'Token Quarry',tag:'Tokens',
-  parts:[['m/3a.json',C.green]],note:'One piece.',
-  what:'A card file with a slot for each kind of token this deck makes. Each slot holds about 25 sleeved token cards, and its label runs up the outside wall beside it. A pocket on the ledge holds a 16 mm die per slot for when a pile gets too big to count.',
-  cards:'Treasure and Food from Tireless Provisioner and Treasure Vault, Insects from Scute Swarm, 5/3 Elementals from Titania, and Constructs from Urza\'s Saga.',
-  size:'99 × 98 × 58',print:'Upright'},
- {id:'pillars',name:'Toph\'s Pillars',tag:'Command zone + counters',
-  parts:[['m/4a.json',C.stone],['m/4b.json',C.gold],['m/4c.json',C.card,.35]],note:'Stand and two dials. The pale panel shows where the card sits.',
-  what:'Toph stands between two stone pillars, leaning back 12°. Each rock is a faceted shape generated from a fixed seed, so a reprint comes out the same. Two dials on the plinth hold the counters that are easiest to lose track of.',
-  cards:'RING counts burden counters on The One Ring (0–9). SAGA counts lore counters on Urza\'s Saga (I–III), so you can see when it will make a Construct and when it will be sacrificed.',
-  size:'125 × 89 × 66, dials Ø 29',print:'Stand flat on its base, dials flat'}
+ {id:'drawer',name:'Earthbent Drawer',tag:'Storage',
+  parts:[['m/1a.json',C.stone],['m/1b.json',C.dark]],note:'Shell and drawer. The drawer is shown pulled out.',
+  what:'The deck lies flat in a stone drawer that slides out of a shell, like a block pushed out of a cliff. Wavy rock strata run along the sides and the drawer face. On top, a bare footprint sends out seismic ripples. Hook a finger in the crack on the face to pull the drawer, or push it out through the hole in the back.',
+  cards:'100 double-sleeved cards lie flat in the back. A 30 mm bay at the front holds tokens and dice.',
+  size:'81 × 136 × 81 closed',print:'Shell on its closed end, drawer on its face. The STLs come turned that way.'},
+ {id:'seismic',name:'Seismic Stand',tag:'Commander + life total',
+  parts:[['m/2a.json',C.stone],['m/2b.json',C.jade],['m/2c.json',C.gold],['m/2d.json',C.card,.35]],note:'Base, ones ring and tens ring. The pale panel shows where the card sits.',
+  what:'Toph stands on a rock outcrop in the middle. Two stone rings spread out around her like the vibrations she reads through the ground, and turning them sets your life total. Read the inner ring (ones) at the arrow on the hub and the outer ring (tens) at the arrow on the rim.',
+  cards:'It counts up to 99, so lifegain from Zuran Orb and Everybody Lives! fits.',
+  size:'Ø 136 × 26, rings Ø 82 and Ø 120',print:'Base and both rings flat, numbers up'},
+ {id:'pillar',name:'Mana Pillar',tag:'Floating mana',
+  parts:[['m/3a.json',C.stone],['m/3r0.json',C.W],['m/3r1.json',C.R],['m/3r2.json',C.G],['m/3r3.json',C.X],['m/3c.json',C.dark]],note:'Plinth, four rings and a rock cap that presses on.',
+  what:'Four stone rings turn on a pillar, one each for white, red, green and colourless mana. Each ring has 20 flat faces numbered 0 to 19. Turn a ring until the amount you have floating faces you. The letters on the standing stone beside the stack say which ring is which.',
+  cards:'For Food Chain, Lotus Field, Lotus Petal, Treasure, Sol Ring and anything else that leaves mana floating. Print each ring in its own colour.',
+  size:'81 × 60 × 61, rings Ø 49',print:'Plinth upright, rings flat, cap on its flat side'},
+ {id:'clips',name:'Metalbender clips',tag:'Type changes',
+  parts:[['m/4a.json',C.silver]],note:'One print plate: 6 LAND and 6 ARTIFACT.',
+  what:'Clips that slide onto a card\'s edge when it changes type. You can tell them apart by shape across the table: LAND is a jagged slab of rock, and ARTIFACT is a metal strip with a wave in its top edge and rivets at both ends. A small nub grips the sleeve.',
+  cards:'Ashaya makes your nontoken creatures Forests. Liquimetal Torque makes a permanent an artifact until end of turn. Lotus Cobra, Inventors\' Fair and Urza\'s Saga all care what counts as a land or an artifact.',
+  size:'Each clip 43 × 5 × 16',print:'Standing up, as laid out'}
 ];
 const why=[
- ['Lands',' and artifacts that aren\'t printed that way','Ashaya, Liquimetal Torque and Mycosynth Lattice change card types mid-game','var(--g)'],
- ['5',' kinds of token','Treasure, Food, Insect, Elemental and Construct tokens all show up','var(--acc)'],
- ['Counters',' that run out the clock','Burden counters on The One Ring and lore counters on Urza\'s Saga decide what happens next','var(--r)'],
- ['100',' cards to carry','A double-sleeved Commander deck plus tokens and dice needs a box made to fit','var(--w)']
+ ['Seismic',' sense','Ripples spread from a footprint on the box lid, the life rings and the stand','var(--acc)'],
+ ['Earth',' and metal','Stone strata, rock outcrops and faceted stones, set against bent and riveted metal','var(--g)'],
+ ['Moving',' parts','A drawer that slides, rings that turn and clips that grip','var(--r)'],
+ ['4',' jobs','Storage, life total, floating mana, and cards that change type','var(--w)']
 ];
 const parts=[
- ['Vault body',1,'76.5 × 108 × 82','Open end up','1_vault_body.stl'],
- ['Vault cap',1,'76.5 × 107 × 42','Top face down','1_vault_cap.stl'],
- ['Type clips (set of 12)',1,'90 × 53 × 12 plate','Standing, as laid out','2_type_clips_set.stl'],
- ['Token Quarry',1,'99 × 98 × 58','Upright','3_token_quarry.stl'],
- ['Pillars stand',1,'125 × 89 × 66','Flat on its base','4_pillars_stand.stl'],
- ['RING dial (0–9)',1,'Ø 29 × 3.8','Numbers up','4_pillars_ring.stl'],
- ['SAGA dial (I–III)',1,'Ø 29 × 3.8','Numbers up','4_pillars_saga.stl']
+ ['Drawer shell',1,'81 × 81 × 135','Closed end down','1_drawer_shell.stl'],
+ ['Drawer',1,'81 × 81 × 136','Face down','1_drawer_drawer.stl'],
+ ['Seismic base',1,'Ø 136 × 26','Flat','2_seismic_base.stl'],
+ ['Ones ring (0–9)',1,'Ø 82 × 6','Numbers up','2_seismic_ones.stl'],
+ ['Tens ring (0–90)',1,'Ø 120 × 6','Numbers up','2_seismic_tens.stl'],
+ ['Mana plinth',1,'81 × 60 × 61','Upright','3_pillar_plinth.stl'],
+ ['Mana ring (0–19)',4,'Ø 49 × 11','Flat','3_pillar_ring.stl'],
+ ['Pillar cap',1,'28 × 26 × 14','Flat side down','3_pillar_cap.stl'],
+ ['Metalbender clips',1,'93 × 58 × 16 plate','Standing, as laid out','4_metalbender_clips_set.stl']
 ];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 document.getElementById('why').innerHTML=why.map(w=>`<div style="--c:${w[3]}"><b>${esc(w[0])}</b><strong>${esc(w[1])}</strong><p>${esc(w[2])}</p></div>`).join('');

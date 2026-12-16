@@ -1,16 +1,16 @@
 # Toph table kit
 
-Four 3D-printable accessories for a Toph, the First Metalbender Commander deck.
+Four 3D-printable accessories for a Toph, the First Metalbender Commander deck. They take their ideas from earthbending and metalbending: rock strata, seismic ripples, faceted stones and bent, riveted metal. Every shape is an original design. Each piece moves.
 
-| # | Model | What it's for | Files |
-|---|-------|---------------|-------|
-| 1 | Wall Vault | A deck box built like a stone city wall. It holds 100 double-sleeved cards, with a side bay for tokens. A gate in the front wall shows the first card, and the cap's rim is cut into battlements. | `1_wall_vault.scad` → `stl/1_vault_body.stl`, `stl/1_vault_cap.stl` |
-| 2 | Type clips | Clips that slide onto a sleeved card to mark it LAND or ARTIFACT, for Ashaya, Liquimetal Torque and the cards that count lands or artifacts. | `2_type_clips.scad` → `stl/2_type_clips_set.stl` (6 LAND, 4 ARTIFACT, 2 blank) |
-| 3 | Token Quarry | A card file with labelled slots and a die pocket each for Treasure, Food, Insect, Elemental and Construct tokens. | `3_token_quarry.scad` → `stl/3_token_quarry.stl` |
-| 4 | Toph's Pillars | A command-zone stand between stone pillars, with RING (The One Ring burden, 0–9) and SAGA (Urza's Saga lore, I–III) dials. | `4_toph_pillars.scad` → `stl/4_pillars_stand.stl`, `stl/4_pillars_ring.stl`, `stl/4_pillars_saga.stl` |
+| # | Model | What it does | Files |
+|---|-------|--------------|-------|
+| 1 | Earthbent Drawer | A deck box where the deck lies flat in a stone drawer that slides out of a strata-cut shell. A footprint with seismic ripples is on top, and a 30 mm bay holds tokens and dice. | `1_earthbent_drawer.scad` → `stl/1_drawer_shell.stl`, `stl/1_drawer_drawer.stl` |
+| 2 | Seismic Stand | A commander stand on a rock outcrop, ringed by two turning stone rings that count life: ones (0–9) and tens (0–90). | `2_seismic_stand.scad` → `stl/2_seismic_base.stl`, `stl/2_seismic_ones.stl`, `stl/2_seismic_tens.stl` |
+| 3 | Mana Pillar | Four 20-faced stone rings (0–19) turning on a pillar, one each for W, R, G and colourless floating mana, with a rock cap that presses on. | `3_mana_pillar.scad` → `stl/3_pillar_plinth.stl`, `stl/3_pillar_ring.stl` (print 4), `stl/3_pillar_cap.stl` |
+| 4 | Metalbender clips | Card-edge clips you can tell apart by shape: a jagged rock slab for LAND, a riveted metal strip with a wave in its top edge for ARTIFACT. | `4_metalbender_clips.scad` → `stl/4_metalbender_clips_set.stl` (6 of each) |
 
-Every part prints without supports. Suggested settings: PLA, 0.2 mm layers, 3 walls, 15% infill.
+Every part prints without supports, and the STLs already face the right way up. Suggested settings: PLA, 0.2 mm layers, 3 walls, 15% infill.
 
-The shared sizes are in `common.scad`. `card_w = 69` and `card_h = 94` fit double-sleeved cards. In the deck box, set `deck_t` to the measured thickness of your sleeved deck. For single sleeves, set the clips' `gap` to 0.7.
+The shared sizes are in `common.scad`. `card_w = 69` and `card_h = 94` fit double-sleeved cards. In the drawer box, set `deck_t` to the measured height of your sleeved deck lying flat. For single sleeves, set the clips' `gap` to 0.7.
 
 `viewer/` is an interactive 3D preview page (three.js) that shows the four models.
